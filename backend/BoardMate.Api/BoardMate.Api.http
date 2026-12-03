@@ -1,0 +1,6 @@
+@BoardMate.Api_HostAddress = http://localhost:5090
+
+GET {{BoardMate.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
