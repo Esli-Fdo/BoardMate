@@ -1,4 +1,4 @@
-using BoardMate.Api.Common;                      // NEW
+using BoardMate.Api.Common;
 using BoardMate.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -12,7 +12,25 @@ builder.Services.AddControllers();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// NEW: global error handling
+// ----- Module services: each member registers their own services below -----
+// Example: builder.Services.AddScoped<PaymentService>();
+
+// Module 1
+
+
+// Module 2
+
+
+// Module 3
+
+
+// Module 4
+
+
+// Module 5
+
+
+// Global error handling
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
@@ -33,7 +51,7 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-app.UseExceptionHandler();   // NEW: must be FIRST, so it can catch errors from everything below
+app.UseExceptionHandler();   // must be FIRST, so it can catch errors from everything below
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
