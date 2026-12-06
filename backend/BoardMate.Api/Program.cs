@@ -1,8 +1,17 @@
+using BoardMate.Api.Data;                        // NEW
+using Microsoft.EntityFrameworkCore;             // NEW
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+
+// NEW: tell ASP.NET Core how to create AppDbContext.
+// The connection string comes from your user secrets (it overrides appsettings.json).
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
