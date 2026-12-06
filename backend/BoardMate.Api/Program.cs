@@ -1,6 +1,7 @@
+using BoardMate.Api.Common;                      // NEW
 using BoardMate.Api.Data;
 using Microsoft.EntityFrameworkCore;
-using Scalar.AspNetCore;                         // NEW
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,10 @@ builder.Services.AddControllers();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// NEW: global error handling
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // Allow the React app to call this API
 var allowedOrigins = builder.Configuration
@@ -28,15 +33,16 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();   // NEW: must be FIRST, so it can catch errors from everything below
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapScalarApiReference();                 // NEW: the interactive API test page
+    app.MapScalarApiReference();
 }
 else
 {
-    // NEW: only redirect to https outside development (avoids the local warning)
     app.UseHttpsRedirection();
 }
 
