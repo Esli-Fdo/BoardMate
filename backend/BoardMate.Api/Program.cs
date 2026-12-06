@@ -1,5 +1,6 @@
 using BoardMate.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;                         // NEW
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +11,7 @@ builder.Services.AddControllers();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// NEW: allow the React app to call this API
+// Allow the React app to call this API
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
     .Get<string[]>() ?? Array.Empty<string>();
@@ -23,7 +24,6 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -32,11 +32,15 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();                 // NEW: the interactive API test page
+}
+else
+{
+    // NEW: only redirect to https outside development (avoids the local warning)
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
-
-app.UseCors("Frontend");   // NEW: must come before UseAuthorization
+app.UseCors("Frontend");   // must come before UseAuthorization
 
 app.UseAuthorization();
 
