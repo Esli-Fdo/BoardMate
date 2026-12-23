@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-
+using BoardMate.Api.Modules.Module2.Entities;
 namespace BoardMate.Api.Data;
 
 public class AppDbContext : DbContext
@@ -13,7 +13,11 @@ public class AppDbContext : DbContext
 
 
     // ----- Module 2 tables -----
+    public DbSet<MaintenanceRequest> MaintenanceRequests
+        => Set<MaintenanceRequest>();
 
+    public DbSet<MaintenanceUpdate> MaintenanceUpdates
+        => Set<MaintenanceUpdate>();
 
     // ----- Module 3 tables -----
 
