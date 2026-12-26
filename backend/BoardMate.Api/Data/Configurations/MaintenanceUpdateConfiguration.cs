@@ -1,3 +1,4 @@
+using BoardMate.Api.Modules.Module2.Constants;
 using BoardMate.Api.Modules.Module2.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -25,7 +26,7 @@ public class MaintenanceUpdateConfiguration
 
         builder.Property(update => update.Message)
             .IsRequired()
-            .HasMaxLength(1000);
+            .HasMaxLength(MaintenanceConstants.MaxUpdateMessageLength);
 
         builder.Property(update => update.CreatedAt)
             .IsRequired();

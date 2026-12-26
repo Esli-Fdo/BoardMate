@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BoardMate.Api.Modules.Module2.Constants;
 using BoardMate.Api.Modules.Module2.Enums;
 
 namespace BoardMate.Api.Modules.Module2.Dtos;
@@ -11,11 +12,11 @@ public class CreateMaintenanceRequestDto
     public Guid? RoomId { get; set; }
 
     [Required]
-    [MaxLength(150)]
+    [MaxLength(MaintenanceConstants.MaxTitleLength)]
     public string Title { get; set; } = string.Empty;
 
     [Required]
-    [MaxLength(2000)]
+    [MaxLength(MaintenanceConstants.MaxDescriptionLength)]
     public string Description { get; set; } = string.Empty;
 
     [Required]

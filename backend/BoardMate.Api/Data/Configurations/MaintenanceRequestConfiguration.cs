@@ -1,3 +1,4 @@
+using BoardMate.Api.Modules.Module2.Constants;
 using BoardMate.Api.Modules.Module2.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -22,14 +23,14 @@ public class MaintenanceRequestConfiguration
 
         builder.Property(request => request.Title)
             .IsRequired()
-            .HasMaxLength(150);
+            .HasMaxLength(MaintenanceConstants.MaxTitleLength);
 
         builder.Property(request => request.Description)
             .IsRequired()
-            .HasMaxLength(2000);
+            .HasMaxLength(MaintenanceConstants.MaxDescriptionLength);
 
         builder.Property(request => request.ImagePath)
-            .HasMaxLength(500);
+            .HasMaxLength(MaintenanceConstants.MaxImagePathLength);
 
         builder.Property(request => request.Category)
             .IsRequired();

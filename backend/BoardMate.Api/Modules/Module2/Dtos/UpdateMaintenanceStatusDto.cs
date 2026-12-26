@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BoardMate.Api.Modules.Module2.Constants;
 using BoardMate.Api.Modules.Module2.Enums;
 
 namespace BoardMate.Api.Modules.Module2.Dtos;
@@ -10,6 +11,6 @@ public class UpdateMaintenanceStatusDto
     public MaintenanceStatus? Status { get; set; }
 
     [Required]
-    [MaxLength(1000)]
+    [MaxLength(MaintenanceConstants.MaxUpdateMessageLength)]
     public string Message { get; set; } = string.Empty;
 }
