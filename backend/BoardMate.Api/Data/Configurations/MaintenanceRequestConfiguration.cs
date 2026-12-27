@@ -38,8 +38,10 @@ public class MaintenanceRequestConfiguration
         builder.Property(request => request.Priority)
             .IsRequired();
 
+        // Prevent conflicting concurrent status updates
         builder.Property(request => request.Status)
-            .IsRequired();
+            .IsRequired()
+            .IsConcurrencyToken();
 
         builder.Property(request => request.CreatedAt)
             .IsRequired();

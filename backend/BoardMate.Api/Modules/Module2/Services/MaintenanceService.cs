@@ -11,13 +11,19 @@ public class MaintenanceService : IMaintenanceService
 {
     private readonly AppDbContext _context;
     private readonly IMaintenanceAccessService _accessService;
+    private readonly IMaintenancePhotoService _photoService;
+    private readonly ILogger<MaintenanceService> _logger;
 
     public MaintenanceService(
         AppDbContext context,
-        IMaintenanceAccessService accessService)
+        IMaintenanceAccessService accessService,
+        IMaintenancePhotoService photoService,
+        ILogger<MaintenanceService> logger)
     {
         _context = context;
         _accessService = accessService;
+        _photoService = photoService;
+        _logger = logger;
     }
 
     // Create a maintenance request after checking student permissions
@@ -303,7 +309,7 @@ public class MaintenanceService : IMaintenanceService
              newStatus == MaintenanceStatus.Resolved);
     }
 
-    // Save a new maintenance request and its initial history record
+    // Save a new request, optional photo and initial history record
     private async Task<MaintenanceRequestResponseDto>
         SaveNewRequestAsync(
             string studentId,
@@ -331,12 +337,62 @@ public class MaintenanceService : IMaintenanceService
             CreatedAt = request.CreatedAt
         };
 
-        _context.MaintenanceRequests.Add(request);
-        _context.MaintenanceUpdates.Add(initialUpdate);
+        // Save the optional photo before saving the database record
+        if (dto.Photo != null)
+        {
+            request.ImagePath =
+                await _photoService.SavePhotoAsync(dto.Photo);
+        }
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            _context.MaintenanceRequests.Add(request);
+            _context.MaintenanceUpdates.Add(initialUpdate);
+
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            // Check whether the database record exists before
+            // deleting the uploaded photo.
+            if (request.ImagePath != null)
+            {
+                await CleanupFailedPhotoAsync(
+                    request.Id,
+                    request.ImagePath);
+            }
+
+            throw;
+        }
 
         return MapToResponseDto(request);
+    }
+
+    // Remove an unused photo only when the database confirms
+    // that its maintenance request was not saved.
+    private async Task CleanupFailedPhotoAsync(
+        Guid requestId,
+        string imagePath)
+    {
+        try
+        {
+            var requestExists = await _context.MaintenanceRequests
+                .AsNoTracking()
+                .AnyAsync(request => request.Id == requestId);
+
+            if (!requestExists)
+            {
+                _photoService.DeletePhoto(imagePath);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Preserve the original error if cleanup also fails.
+            _logger.LogWarning(
+                ex,
+                "Could not clean up photo for maintenance request {RequestId}",
+                requestId);
+        }
     }
 
     // Retrieve requests for a list of authorized property IDs
