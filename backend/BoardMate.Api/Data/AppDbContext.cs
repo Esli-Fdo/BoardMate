@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using BoardMate.Api.Modules.Module5.Entities;
 
 namespace BoardMate.Api.Data;
 
@@ -22,6 +23,8 @@ public class AppDbContext : DbContext
 
 
     // ----- Module 5 tables -----
+    public DbSet<SystemSettings> SystemSettings
+    => Set<SystemSettings>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
