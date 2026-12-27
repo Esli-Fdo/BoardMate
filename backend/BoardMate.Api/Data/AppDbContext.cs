@@ -1,3 +1,4 @@
+using BoardMate.Api.Modules.Module4.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace BoardMate.Api.Data;
@@ -19,6 +20,13 @@ public class AppDbContext : DbContext
 
 
     // ----- Module 4 tables -----
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<PropertyEmergencyContact> PropertyEmergencyContacts => Set<PropertyEmergencyContact>();
+    public DbSet<Complaint> Complaints => Set<Complaint>();
+    public DbSet<ComplaintEvidence> ComplaintEvidences => Set<ComplaintEvidence>();
+    public DbSet<Dispute> Disputes => Set<Dispute>();
+    public DbSet<UserSanction> UserSanctions => Set<UserSanction>();
+    public DbSet<TrustScore> TrustScores => Set<TrustScore>();
 
 
     // ----- Module 5 tables -----
