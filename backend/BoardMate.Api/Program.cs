@@ -2,6 +2,7 @@ using BoardMate.Api.Common;
 using BoardMate.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using BoardMate.Api.Modules.Module5.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +29,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 
 // Module 5
+builder.Services.AddScoped<
+    ISystemSettingsService,
+    SystemSettingsService>();
 
 
 // Global error handling
