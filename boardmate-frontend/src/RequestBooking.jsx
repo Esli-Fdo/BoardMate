@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Building2, Calendar, ChevronDown, Info, CheckCircle2, 
-  ShieldCheck, Lock, LayoutDashboard, List, BarChart3, Bookmark, 
+  ShieldCheck, Lock, LayoutDashboard, BarChart3, Bookmark, 
   Clock, Wrench, CreditCard, MessageSquare, User, Settings, HelpCircle, Bell, Search
 } from 'lucide-react';
 

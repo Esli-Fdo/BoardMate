@@ -1,9 +1,8 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Building2, Calendar, LayoutDashboard, BarChart3, Bookmark, Clock, 
   Wrench, CreditCard, MessageSquare, User, Settings, HelpCircle, 
-  Bell, Search, Filter, ChevronRight
+  Bell, Search, ChevronRight
 } from 'lucide-react';
 
 export default function MyBookings({ bookings }) {
