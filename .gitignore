@@ -15,3 +15,6 @@ dist/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Private maintenance photo uploads
+/backend/BoardMate.Api/PrivateUploads/
