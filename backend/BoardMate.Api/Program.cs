@@ -8,6 +8,7 @@ using Scalar.AspNetCore;
 using BoardMate.Api.Modules.Module1.Entities;
 using Microsoft.AspNetCore.Identity;
 using BoardMate.Api.Modules.Module1.Services;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -81,8 +82,41 @@ builder.Services.AddAuthorization();
 // Example: builder.Services.AddScoped<PaymentService>();
 
 // Module 1
+// Module 1
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
+// Explicitly enabled local registration testing.
+
+var registrationTestEnabled = builder.Configuration
+    .GetValue<bool>("RegistrationTest:Enabled");
+
+if (registrationTestEnabled)
+{
+    var testConnection = new NpgsqlConnectionStringBuilder(
+        builder.Configuration.GetConnectionString(
+            "DefaultConnection")
+
+        ?? throw new InvalidOperationException(
+            "Database connection is missing."));
+
+    if (!builder.Environment.IsDevelopment() ||
+        testConnection.Database != "boardmate_auth_tests" ||
+        (testConnection.Host != "localhost" &&
+         testConnection.Host != "127.0.0.1"))
+    {
+        throw new InvalidOperationException(
+            "Registration testing requires the local test database.");
+    }
+
+    builder.WebHost.UseUrls("http://localhost:5090");
+
+    builder.Services.AddScoped<
+        IOtpDeliveryService, LocalTestOtpDeliveryService>();
+
+    builder.Services.AddScoped<IOtpService, OtpService>();
+
+    builder.Services.AddScoped<IAuthService, AuthService>();
+}
 // Module 2
 
 // Module 3
@@ -111,6 +145,25 @@ builder.Services.AddCors(options =>
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+if (registrationTestEnabled)
+{
+    app.Use(async (context, next) =>
+    {
+        var address = context.Connection.RemoteIpAddress;
+
+        if (address == null ||
+            !System.Net.IPAddress.IsLoopback(
+                address.IsIPv4MappedToIPv6
+                    ? address.MapToIPv4()
+                    : address))
+        {
+            context.Response.StatusCode = 403;
+            return;
+        }
+
+        await next();
+    });
+}
 
 // Seed the default application roles
 using (var scope = app.Services.CreateScope())

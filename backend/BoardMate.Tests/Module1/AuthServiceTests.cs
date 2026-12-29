@@ -40,16 +40,19 @@ public class AuthServiceTests : IAsyncLifetime
         // Test configuration only.
 
         var settings = new Dictionary<string, string?>
-        {
-            ["Jwt:Key"] = Convert.ToBase64String(
-                RandomNumberGenerator.GetBytes(32)),
+{
+    ["Jwt:Key"] = Convert.ToBase64String(
+        RandomNumberGenerator.GetBytes(32)),
 
-            ["Jwt:Issuer"] = "BoardMate.Api",
-            ["Jwt:Audience"] = "BoardMate.React",
+    ["Jwt:Issuer"] = "BoardMate.Api",
+    ["Jwt:Audience"] = "BoardMate.React",
 
-            ["Policies:TermsVersion"] = "test-v1",
-            ["Policies:PrivacyPolicyVersion"] = "test-v1"
-        };
+    ["Policies:TermsVersion"] = "test-v1",
+    ["Policies:PrivacyPolicyVersion"] = "test-v1",
+
+    ["Otp:HashKey"] = Convert.ToBase64String(
+        RandomNumberGenerator.GetBytes(32))
+};
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(settings)
@@ -88,10 +91,14 @@ public class AuthServiceTests : IAsyncLifetime
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
 
-        services.AddScoped<IOtpService>(
-            _ => new FakeOtpService());
+services.AddScoped<FakeOtpDeliveryService>();
 
-        services.AddScoped<IAuthService, AuthService>();
+services.AddScoped<IOtpDeliveryService>(provider =>
+    provider.GetRequiredService<FakeOtpDeliveryService>());
+
+services.AddScoped<IOtpService, OtpService>();
+
+services.AddScoped<IAuthService, AuthService>();
 
         _provider = services.BuildServiceProvider();
     }
@@ -346,35 +353,92 @@ public class AuthServiceTests : IAsyncLifetime
 
     // This substitute is available only in the test project.
 
-    private class FakeOtpService : IOtpService
+        // This substitute is available only in the test project.
+        [Theory]
+[InlineData(RoleNames.Student)]
+[InlineData(RoleNames.Owner)]
+public async Task RegisterAndVerify_ShouldActivateAccount(
+    string role)
+{
+    await using var scope = CreateScope();
+
+    var auth = scope.ServiceProvider
+        .GetRequiredService<IAuthService>();
+
+    var delivery = scope.ServiceProvider
+        .GetRequiredService<FakeOtpDeliveryService>();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+    var dto = CreateRegistration(role);
+
+    // Register the user.
+
+    var registration = await auth.RegisterAsync(dto);
+
+    var user = await db.Users
+        .AsNoTracking()
+        .SingleAsync(u => u.Email == dto.Email);
+
+    Assert.False(user.IsAccountVerified);
+
+    Assert.Matches("^[0-9]{6}$", delivery.Code);
+
+    // Verify the generated OTP.
+
+    var response = await auth.VerifyOtpAsync(
+        new VerifyOtpDto
+        {
+            VerificationId = registration.VerificationId,
+            Code = delivery.Code
+        });
+
+    // Check the database.
+
+    var verifiedUser = await db.Users
+        .AsNoTracking()
+        .SingleAsync(u => u.Id == user.Id);
+
+    Assert.True(verifiedUser.IsAccountVerified);
+
+    Assert.Equal(user.Id, response.UserId);
+    Assert.Equal(role, response.Role);
+
+    Assert.False(string.IsNullOrWhiteSpace(
+        response.AccessToken));
+
+    // Confirm login works.
+
+    var login = await auth.LoginAsync(
+        new LoginDto
+        {
+            Email = dto.Email,
+            Password = dto.Password
+        });
+
+    Assert.Equal(user.Id, login.UserId);
+    Assert.Equal(role, login.Role);
+}
+
+    private class FakeOtpDeliveryService
+        : IOtpDeliveryService
     {
-        public Task<RegisterResponseDto> CreateAndSendAsync(
-            ApplicationUser user)
+        public FakeOtpDeliveryService()
         {
-            return Task.FromResult(
-                new RegisterResponseDto
-                {
-                    VerificationId = Guid.NewGuid(),
-
-                    ExpiresAt = DateTime.UtcNow.AddMinutes(5),
-
-                    ResendAvailableAt =
-                        DateTime.UtcNow.AddSeconds(60)
-                });
         }
 
-        public Task<ApplicationUser> VerifyAsync(
-            VerifyOtpDto dto)
-        {
-            throw new NotSupportedException(
-                "OTP verification is not included in these tests.");
-        }
+        public string Code { get; private set; }
+            = string.Empty;
 
-        public Task<RegisterResponseDto> ResendAsync(
-            ResendOtpDto dto)
+        public Task SendVerificationCodeAsync(
+            string email,
+            string phoneNumber,
+            string code)
         {
-            throw new NotSupportedException(
-                "OTP resend is not included in these tests.");
+            Code = code;
+
+            return Task.CompletedTask;
         }
     }
 }

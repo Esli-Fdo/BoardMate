@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, User, Building2 } from 'lucide-react'
 import Input from '../../components/common/Input'
 import Button from '../../components/common/Button'
+import { registerUser } from '../../services/authService'
 
 function GoogleIcon(props) {
   return (
@@ -49,64 +50,106 @@ function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState(null)
 
-  const validate = () => {
-    const errs = {}
+ const validate = () => {
+  const errs = {}
 
-    if (!fullName.trim()) {
-      errs.fullName = 'Full name is required'
-    }
-
-    if (!email.trim()) {
-      errs.email = 'Email address is required'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errs.email = 'Please enter a valid email address'
-    }
-
-    if (!phone.trim()) {
-      errs.phone = 'Phone number is required'
-    } else if (!/^[0-9\s-]{7,15}$/.test(phone.trim())) {
-      errs.phone = 'Please enter a valid phone number'
-    }
-
-    if (!password) {
-      errs.password = 'Password is required'
-    } else if (password.length < 6) {
-      errs.password = 'Password must be at least 6 characters'
-    }
-
-    if (!agreedToTerms) {
-      errs.terms = 'You must agree to the Terms of Service & Privacy Policy'
-    }
-
-    setErrors(errs)
-    return Object.keys(errs).length === 0
+  // Full name validation
+  if (!fullName.trim()) {
+    errs.fullName = 'Full name is required'
+  } else if (fullName.trim().length > 150) {
+    errs.fullName = 'Full name is too long'
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    setStatusMessage(null)
-
-    if (!validate()) {
-      return
-    }
-
-    setIsSubmitting(true)
-
-    // Demo client-side flow: validate locally and proceed to planned OTP route
-    setTimeout(() => {
-      setIsSubmitting(false)
-      // Navigate to planned OTP verification route with registration context
-      navigate('/verify-account', {
-        state: {
-          email,
-          fullName,
-          phone,
-          role,
-        },
-      })
-    }, 500)
+  // Email validation
+  if (!email.trim()) {
+    errs.email = 'Email address is required'
+  } else if (
+    email.trim().length > 256 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  ) {
+    errs.email = 'Please enter a valid email address'
   }
 
+  // Sri Lankan mobile number validation
+  const cleanPhone = phone.replace(/[\s-]/g, '')
+
+  if (!cleanPhone) {
+    errs.phone = 'Phone number is required'
+  } else if (!/^7[0-9]{8}$/.test(cleanPhone)) {
+    errs.phone = 'Enter a valid mobile number after +94'
+  }
+
+  // Password validation
+  if (!password) {
+    errs.password = 'Password is required'
+  } else if (password.length < 8 || password.length > 128) {
+    errs.password = 'Password must contain 8–128 characters'
+  } else if (!/[A-Z]/.test(password)) {
+    errs.password = 'Include at least one uppercase letter'
+  } else if (!/[a-z]/.test(password)) {
+    errs.password = 'Include at least one lowercase letter'
+  } else if (!/[0-9]/.test(password)) {
+    errs.password = 'Include at least one number'
+  } else if (!/[^A-Za-z0-9]/.test(password)) {
+    errs.password = 'Include at least one special character'
+  }
+
+  // Terms agreement validation
+  if (!agreedToTerms) {
+    errs.terms = 'You must agree to the Terms of Service & Privacy Policy'
+  }
+
+   setErrors(errs)
+  return Object.keys(errs).length === 0
+}
+
+const handleSubmit = async (e) => {
+  e.preventDefault()
+  setStatusMessage(null)
+
+  if (isSubmitting || !validate()) {
+    return
+  }
+
+  setIsSubmitting(true)
+
+  try {
+    // Prepare data according to RegisterDto.cs
+    const userData = {
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phoneNumber: '+94' + phone.replace(/[\s-]/g, ''),
+      password: password,
+      role: role === 'student' ? 'Student' : 'Owner',
+      agreedToTerms: agreedToTerms,
+    }
+
+    // Send registration data to the backend
+    const result = await registerUser(userData)
+
+    if (!result.verificationId) {
+      throw new Error('Verification details are missing')
+    }
+
+    // Navigate only after successful registration
+    navigate('/verify-account', {
+      state: {
+        verificationId: result.verificationId,
+        maskedEmail: result.maskedEmail,
+        maskedPhoneNumber: result.maskedPhoneNumber,
+        expiresAt: result.expiresAt,
+        resendAvailableAt: result.resendAvailableAt,
+        role,
+      },
+    })
+  } catch (error) {
+    setStatusMessage({
+      text: error.message || 'Registration failed. Please try again.',
+    })
+  } finally {
+    setIsSubmitting(false)
+  }
+}
   return (
     <div className="flex flex-col justify-center">
       {/* Top Tabs */}
@@ -163,7 +206,10 @@ function RegisterPage() {
 
       {/* Status Notice */}
       {statusMessage && (
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-primary-soft p-3 text-xs text-primary">
+      <div
+  role="alert"
+  className="mt-4 flex items-center justify-between rounded-xl bg-danger-soft p-3 text-xs text-danger"
+>
           <span>{statusMessage.text}</span>
           <button
             type="button"
