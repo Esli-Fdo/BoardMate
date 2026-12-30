@@ -2,6 +2,7 @@ using BoardMate.Api.Common;
 using BoardMate.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using BoardMate.Api.Modules.Module4.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 
 // Module 4
+builder.Services.AddScoped<IReviewService, ReviewService>();
 
 
 // Module 5
