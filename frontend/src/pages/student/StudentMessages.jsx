@@ -15,6 +15,7 @@ import {
   SquarePen,
 } from 'lucide-react'
 import Button from '../../components/common/Button'
+import { useModule3 } from '../../context/useModule3'
 
 const threads = [
   {
@@ -124,6 +125,7 @@ function ThreadAvatar({ thread, size = 'h-10 w-10' }) {
 }
 
 function StudentMessages() {
+  const { sharedMessages, sendStudentMessage } = useModule3()
   const [activeThreadId, setActiveThreadId] = useState(threads[0].id)
   const [searchTerm, setSearchTerm] = useState('')
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -132,6 +134,19 @@ function StudentMessages() {
     [threads[0].id]: initialMessages,
   })
 
+  const sharedConversation = sharedMessages.map((message) => ({
+    id: message.id,
+    sender: message.sender === 'student' ? 'student' : 'landlord',
+    senderName: message.sender === 'student' ? 'Piyu Hansi' : 'Ruwan Perera',
+    time: message.time,
+    text: message.text,
+  }))
+  const getThreadMessages = (threadId) => {
+    const messages = messagesByThread[threadId] ?? []
+    return threadId === threads[0].id
+      ? [...messages, ...sharedConversation]
+      : messages
+  }
   const activeThread =
     threads.find((thread) => thread.id === activeThreadId) ?? threads[0]
   const filteredThreads = useMemo(
@@ -144,26 +159,30 @@ function StudentMessages() {
       }),
     [searchTerm, unreadOnly],
   )
-  const activeMessages = messagesByThread[activeThreadId] ?? []
+  const activeMessages = getThreadMessages(activeThreadId)
 
   const handleSend = (event) => {
     event.preventDefault()
     const text = messageText.trim()
     if (!text) return
 
-    setMessagesByThread((current) => ({
-      ...current,
-      [activeThreadId]: [
-        ...(current[activeThreadId] ?? []),
-        {
-          id: `message-${Date.now()}`,
-          sender: 'student',
-          senderName: 'Piyu Hansi',
-          time: 'Just now',
-          text,
-        },
-      ],
-    }))
+    if (activeThreadId === threads[0].id) {
+      sendStudentMessage(text)
+    } else {
+      setMessagesByThread((current) => ({
+        ...current,
+        [activeThreadId]: [
+          ...(current[activeThreadId] ?? []),
+          {
+            id: `message-${Date.now()}`,
+            sender: 'student',
+            senderName: 'Piyu Hansi',
+            time: 'Just now',
+            text,
+          },
+        ],
+      }))
+    }
     setMessageText('')
   }
 
@@ -226,7 +245,7 @@ function StudentMessages() {
             {filteredThreads.map((thread) => {
               const isActive = activeThreadId === thread.id
               const latestMessage =
-                messagesByThread[thread.id]?.at(-1)?.text ?? thread.lastMessage
+                getThreadMessages(thread.id).at(-1)?.text ?? thread.lastMessage
               return (
                 <button
                   key={thread.id}
@@ -278,7 +297,7 @@ function StudentMessages() {
 
           <div className="flex items-center justify-center gap-1.5 border-t border-line bg-white p-3 text-[11px] text-muted">
             <span className="h-2 w-2 rounded-full bg-green-500" />
-            End-to-end encrypted chat
+            Shared local preview only
             <Lock size={12} />
           </div>
         </aside>

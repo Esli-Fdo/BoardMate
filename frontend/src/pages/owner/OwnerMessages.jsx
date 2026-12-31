@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import Badge from '../../components/common/Badge'
 import Button from '../../components/common/Button'
+import { useModule3 } from '../../context/useModule3'
 
 const ownerName = 'Ruwan Perera'
 
@@ -162,6 +163,7 @@ const initialMessages = {
 }
 
 function OwnerMessages() {
+  const { sharedMessages, sendOwnerMessage } = useModule3()
   const [activeThreadId, setActiveThreadId] = useState('piyu')
   const [searchTerm, setSearchTerm] = useState('')
   const [needsReplyOnly, setNeedsReplyOnly] = useState(false)
@@ -169,13 +171,26 @@ function OwnerMessages() {
   const [messagesByThread, setMessagesByThread] = useState(initialMessages)
   const [notice, setNotice] = useState('')
 
+  const sharedConversation = sharedMessages.map((message) => ({
+    id: message.id,
+    sender: message.sender === 'owner' ? 'owner' : 'tenant',
+    name: message.sender === 'owner' ? ownerName : 'Piyu Hansi',
+    time: message.time,
+    text: message.text,
+    delivery: message.sender === 'owner' ? 'Sent' : undefined,
+  }))
+  const getThreadMessages = (threadId) => {
+    const messages = messagesByThread[threadId] ?? []
+    return threadId === 'piyu'
+      ? [...messages, ...sharedConversation]
+      : messages
+  }
   const activeThread =
     conversations.find((thread) => thread.id === activeThreadId) ??
     conversations[0]
-  const activeMessages = messagesByThread[activeThreadId] ?? []
+  const activeMessages = getThreadMessages(activeThreadId)
   const filteredConversations = conversations.filter((thread) => {
-    const latestMessage =
-      messagesByThread[thread.id]?.at(-1)?.text ?? thread.preview
+    const latestMessage = getThreadMessages(thread.id).at(-1)?.text ?? thread.preview
     const searchText =
       `${thread.name} ${thread.property} ${thread.room} ${latestMessage}`.toLowerCase()
     return (
@@ -189,22 +204,30 @@ function OwnerMessages() {
     const text = messageText.trim()
     if (!text) return
 
-    setMessagesByThread((current) => ({
-      ...current,
-      [activeThreadId]: [
-        ...(current[activeThreadId] ?? []),
-        {
-          id: `owner-message-${Date.now()}`,
-          sender: 'owner',
-          name: ownerName,
-          time: 'Just now',
-          text,
-          delivery: 'Sent',
-        },
-      ],
-    }))
+    if (activeThreadId === 'piyu') {
+      sendOwnerMessage(text)
+    } else {
+      setMessagesByThread((current) => ({
+        ...current,
+        [activeThreadId]: [
+          ...(current[activeThreadId] ?? []),
+          {
+            id: `owner-message-${Date.now()}`,
+            sender: 'owner',
+            name: ownerName,
+            time: 'Just now',
+            text,
+            delivery: 'Sent',
+          },
+        ],
+      }))
+    }
     setMessageText('')
-    setNotice('Message added to this preview; it was not delivered.')
+    setNotice(
+      activeThreadId === 'piyu'
+        ? 'Message shared with the student in this local preview; it was not delivered externally.'
+        : 'Message added to this local preview; it was not delivered externally.',
+    )
   }
 
   return (
@@ -217,7 +240,7 @@ function OwnerMessages() {
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-control border border-line bg-white px-2.5 py-2 text-[11px] font-medium text-muted">
             <span className="h-2 w-2 rounded-full bg-primary" />
-            Auto-sync Active
+            Shared local preview
           </span>
           <button
             type="button"
@@ -267,9 +290,9 @@ function OwnerMessages() {
             {filteredConversations.map((thread) => {
               const isActive = thread.id === activeThreadId
               const latestMessage =
-                messagesByThread[thread.id]?.at(-1)?.text ?? thread.preview
+                getThreadMessages(thread.id).at(-1)?.text ?? thread.preview
               const latestTime =
-                messagesByThread[thread.id]?.at(-1)?.time ?? thread.time
+                getThreadMessages(thread.id).at(-1)?.time ?? thread.time
 
               return (
                 <button

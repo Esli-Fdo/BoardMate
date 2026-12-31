@@ -15,49 +15,7 @@ import Badge from '../../components/common/Badge'
 import Button from '../../components/common/Button'
 import Card from '../../components/common/Card'
 import Modal from '../../components/common/Modal'
-
-const initialAppointments = [
-  {
-    id: 'view-001',
-    date: '2025-04-12',
-    time: '10:30 AM',
-    studentName: 'Piyu Hansi',
-    university: 'University of Moratuwa • Faculty of IT',
-    property: 'Green View Residence • Studio #2B',
-    phone: '+94 74 678 9100',
-    status: 'Pending Confirmation',
-  },
-  {
-    id: 'view-002',
-    date: '2025-04-12',
-    time: '02:00 PM',
-    studentName: 'Kavindu Silva',
-    university: 'SLIIT • Computing Faculty',
-    property: 'Sunrise Boarding House • Single Room #1A',
-    phone: '+94 77 123 4567',
-    status: 'Confirmed',
-  },
-  {
-    id: 'view-003',
-    date: '2025-04-12',
-    time: '04:30 PM',
-    studentName: 'Nethmi Fernando',
-    university: 'University of Colombo • Faculty of Science',
-    property: 'Green View Residence • Deluxe Balcony Unit',
-    phone: '+94 71 987 6543',
-    status: 'Pending Confirmation',
-  },
-  {
-    id: 'view-004',
-    date: '2025-04-15',
-    time: '11:00 AM',
-    studentName: 'Dinuka Perera',
-    university: 'University of Kelaniya',
-    property: 'Maple Lodge • Room 2R',
-    phone: '+94 76 555 0182',
-    status: 'Pending Confirmation',
-  },
-]
+import { useModule3 } from '../../context/useModule3'
 
 const visitedAppointments = [
   {
@@ -83,7 +41,7 @@ const toDateKey = (date) => {
 }
 
 function ViewingAppointments() {
-  const [appointments, setAppointments] = useState(initialAppointments)
+  const { viewings: appointments, approveViewing, rescheduleViewing } = useModule3()
   const [selectedDate, setSelectedDate] = useState(new Date(2025, 3, 12))
   const [viewMonth, setViewMonth] = useState(new Date(2025, 3, 1))
   const [pendingOnly, setPendingOnly] = useState(false)
@@ -152,13 +110,7 @@ function ViewingAppointments() {
   }
 
   const approveAppointment = (id) => {
-    setAppointments((current) =>
-      current.map((appointment) =>
-        appointment.id === id
-          ? { ...appointment, status: 'Confirmed' }
-          : appointment,
-      ),
-    )
+    approveViewing(id)
   }
 
   const openReschedule = (appointment) => {
@@ -170,18 +122,7 @@ function ViewingAppointments() {
   const saveReschedule = () => {
     if (!reschedulingId || !rescheduleDate || !rescheduleTime) return
 
-    setAppointments((current) =>
-      current.map((appointment) =>
-        appointment.id === reschedulingId
-          ? {
-              ...appointment,
-              date: rescheduleDate,
-              time: rescheduleTime,
-              status: 'Pending Confirmation',
-            }
-          : appointment,
-      ),
-    )
+    rescheduleViewing(reschedulingId, rescheduleDate, rescheduleTime)
 
     const newDate = new Date(`${rescheduleDate}T00:00:00`)
     setSelectedDate(newDate)

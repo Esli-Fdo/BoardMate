@@ -178,11 +178,11 @@ Student booking pages are available inside the shared student dashboard at `/stu
 
 Owner booking, tenancy, and notifications pages are available inside the shared owner dashboard at `/owner/booking-requests`, `/owner/viewing-appointments`, `/owner/generate-agreement`, `/owner/tenants`, `/owner/tenants/payments`, `/owner/tenants/deposits`, and `/owner/notifications`. The `/owner/bookings` menu route redirects to booking requests.
 
-Booking data is in-memory demo state and resets on refresh; these workflows are not connected to the backend.
+Booking and cross-portal demo state (viewing requests, the primary student-owner conversation, and agreement drafts) is held in memory and resets on refresh. These workflows are not connected to backend services.
 
 ## Student payments and messages
 
-Student payments, messages, notifications, and rental agreement pages are available at `/student/payments`, `/student/messages`, `/student/notifications`, and `/student/rental-agreement` inside the shared student dashboard. They use local sample data; payment processing and message delivery are not connected to the backend.
+Student payments, messages, notifications, and rental agreement pages are available at `/student/payments`, `/student/messages`, `/student/notifications`, and `/student/rental-agreement` inside the shared student dashboard. They use local sample data. The primary student-owner conversation is shared only within the running app preview; payment processing and external message delivery are not connected to the backend.
 
 ## Git workflow
 

@@ -15,29 +15,46 @@ import { Link } from 'react-router-dom'
 import Badge from '../../components/common/Badge'
 import Button from '../../components/common/Button'
 import Card from '../../components/common/Card'
-
-const terms = [
-  {
-    number: '1',
-    title: 'Tenancy Period & Occupancy',
-    text: 'Valid for a fixed period of 12 academic months starting May 1, 2025 to April 30, 2026. Assigned to primary tenant Piyu Hansi (Student ID: STU-2024-0199) exclusively for personal residential and educational lodging.',
-  },
-  {
-    number: '2',
-    title: 'Rent & Utilities',
-    text: 'Recurring rent of Rs. 18,500 is payable on or before the 5th day of each calendar month via BoardMate secure escrow. Electricity and water consumption are tracked via dedicated sub-meters and billed at statutory utility rates.',
-  },
-  {
-    number: '3',
-    title: 'Security Deposit',
-    text: 'A security deposit of Rs. 37,000 (two months equivalent) is held securely in institutional BoardMate escrow. The deposit is fully refundable within 14 business days following check-out inspection, subject to standard wear and tear assessments.',
-  },
-]
+import { useModule3 } from '../../context/useModule3'
 
 function RentalAgreement() {
-  const [signatureName, setSignatureName] = useState('Piyu Hansi')
+  const { rentalAgreement } = useModule3()
+  const [signatureName, setSignatureName] = useState(rentalAgreement.tenantName)
   const [agreed, setAgreed] = useState(false)
   const [notice, setNotice] = useState('')
+  const [propertyName, propertyUnit] = rentalAgreement.property.split(' • ')
+  const monthlyRent = Number(rentalAgreement.monthlyRent)
+  const securityDeposit = Number(rentalAgreement.securityDeposit)
+  const termMonths = Number(rentalAgreement.termMonths)
+  const leaseStart = new Date(`${rentalAgreement.leaseStartDate}T00:00:00`)
+  const leaseEnd = new Date(
+    leaseStart.getFullYear(),
+    leaseStart.getMonth() + termMonths,
+    leaseStart.getDate() - 1,
+  )
+  const formatAgreementDate = (date) =>
+    date.toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  const terms = [
+    {
+      number: '1',
+      title: 'Tenancy Period & Occupancy',
+      text: `Valid for a fixed period of ${termMonths} months starting ${formatAgreementDate(leaseStart)} to ${formatAgreementDate(leaseEnd)}. Assigned to primary tenant ${rentalAgreement.tenantName} exclusively for personal residential and educational lodging.`,
+    },
+    {
+      number: '2',
+      title: 'Rent & Utilities',
+      text: `Recurring rent of Rs. ${monthlyRent.toLocaleString()} is payable on or before the 5th day of each calendar month via BoardMate secure escrow. Electricity and water consumption are tracked via dedicated sub-meters and billed at statutory utility rates.`,
+    },
+    {
+      number: '3',
+      title: 'Security Deposit',
+      text: `A security deposit of Rs. ${securityDeposit.toLocaleString()} is held securely in institutional BoardMate escrow. The deposit is fully refundable within 14 business days following check-out inspection, subject to standard wear and tear assessments.`,
+    },
+  ]
 
   const handleSign = (event) => {
     event.preventDefault()
@@ -68,8 +85,17 @@ function RentalAgreement() {
             Review the tenancy agreement and signature process for your booking.
           </p>
         </div>
-        <Badge variant="warning" dot>
-          Pending Signature
+        <Badge
+          variant={
+            rentalAgreement.status === 'Signed'
+              ? 'success'
+              : rentalAgreement.status === 'Draft'
+                ? 'neutral'
+                : 'warning'
+          }
+          dot
+        >
+          {rentalAgreement.status}
         </Badge>
       </div>
 
@@ -82,9 +108,9 @@ function RentalAgreement() {
             <div className="min-w-0">
               <p className="text-[10px] text-muted">Property &amp; Unit</p>
               <p className="truncate text-xs font-semibold text-ink">
-                Green View Residence
+                {propertyName}
               </p>
-              <p className="text-[10px] text-muted">Deluxe Single Room #204</p>
+              <p className="text-[10px] text-muted">{propertyUnit}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -93,7 +119,9 @@ function RentalAgreement() {
             </span>
             <div>
               <p className="text-[10px] text-muted">Monthly Rent</p>
-              <p className="text-xs font-semibold text-ink">Rs. 18,500 / mo</p>
+              <p className="text-xs font-semibold text-ink">
+                Rs. {monthlyRent.toLocaleString()} / mo
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -102,7 +130,9 @@ function RentalAgreement() {
             </span>
             <div>
               <p className="text-[10px] text-muted">Security Deposit</p>
-              <p className="text-xs font-semibold text-ink">Rs. 37,000 (2 mos)</p>
+              <p className="text-xs font-semibold text-ink">
+                Rs. {securityDeposit.toLocaleString()} (1 mo)
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -191,11 +221,11 @@ function RentalAgreement() {
                 <GraduationCap size={14} />
               </span>
               <span className="text-xs font-semibold text-ink">
-                Piyu Hansi
+                {rentalAgreement.tenantName}
               </span>
             </div>
             <span className="text-[10px] text-muted">
-              University of Moratuwa
+              {rentalAgreement.university}
             </span>
           </div>
 

@@ -11,6 +11,7 @@ import Badge from '../../components/common/Badge'
 import Button from '../../components/common/Button'
 import Card from '../../components/common/Card'
 import Input from '../../components/common/Input'
+import { useModule3 } from '../../context/useModule3'
 
 const applicants = [
   {
@@ -40,6 +41,7 @@ const applicants = [
 ]
 
 function GenerateAgreement() {
+  const { generateAgreement, saveAgreementDraft } = useModule3()
   const { state } = useLocation()
   const initialApplicant = applicants.find(
     (applicant) => applicant.name === state?.tenantName,
@@ -86,11 +88,29 @@ function GenerateAgreement() {
     setNotice('')
   }
 
+  const agreementDetails = () => ({
+    tenantName,
+    university: applicant?.university ?? '',
+    property,
+    leaseStartDate,
+    monthlyRent: Number(monthlyRent),
+    securityDeposit: Number(monthlyRent),
+    termMonths: Number(termMonths),
+    includeHouseRules,
+    enableRentCollection,
+  })
+
   const handleSubmit = (event) => {
     event.preventDefault()
+    generateAgreement(agreementDetails())
     setNotice(
-      `Agreement prepared for ${tenantName}. Sending agreements requires backend integration.`,
+      `Agreement draft for ${tenantName} is available in the student preview. Sending it requires backend integration.`,
     )
+  }
+
+  const handleSaveDraft = () => {
+    saveAgreementDraft(agreementDetails())
+    setNotice(`Draft for ${tenantName} is saved in this app preview only.`)
   }
 
   return (
@@ -106,8 +126,8 @@ function GenerateAgreement() {
           </div>
           <h1 className="text-2xl font-bold text-ink">Generate Agreement</h1>
           <p className="mt-1 text-sm text-muted">
-            Create and issue a legally compliant digital rental agreement for
-            approved student bookings.
+            Create a rental agreement draft from approved student booking
+            details. Sending it requires backend integration.
           </p>
         </div>
         <Badge variant="success" dot>
@@ -126,7 +146,8 @@ function GenerateAgreement() {
                 New Rental Agreement Details
               </h2>
               <p className="mt-0.5 text-xs text-muted">
-                Please review student tenancy specifics prior to dispatching.
+                Review the details before saving a draft. Sending it requires
+                backend integration.
               </p>
             </div>
           </div>
@@ -311,8 +332,8 @@ function GenerateAgreement() {
                   Enable Automated Rent Collection
                 </span>
                 <span className="mt-0.5 block text-xs text-muted">
-                  BoardMate sends monthly payment reminders on the 25th with
-                  integrated bank transfers.
+                  Automated reminders and bank transfers are not connected in
+                  this preview.
                 </span>
               </span>
             </label>
@@ -335,13 +356,14 @@ function GenerateAgreement() {
               leftIcon={Check}
               disabled={!tenantName || !property || !leaseStartDate || !monthlyRent}
             >
-              Generate &amp; Send Agreement
+              Generate Agreement Draft
             </Button>
             <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setNotice('Draft saved for this session.')}
+                onClick={handleSaveDraft}
+                disabled={!tenantName || !property || !leaseStartDate || !monthlyRent}
               >
                 Save as Draft
               </Button>
@@ -356,8 +378,8 @@ function GenerateAgreement() {
 
       <p className="flex items-center justify-center gap-2 text-center text-xs text-muted">
         <LockKeyhole size={14} className="text-primary" />
-        Agreements generated via BoardMate are backed by legally compliant
-        e-signatures under the Sri Lanka Electronic Transactions Act No. 19.
+        This is a local preview only. Legal review, e-signature, and dispatch
+        require backend integration.
         <ShieldCheck size={14} className="text-primary" />
       </p>
     </div>

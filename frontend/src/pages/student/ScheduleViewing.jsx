@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useModule3 } from '../../context/useModule3';
 import { 
   Calendar as CalendarIcon, ChevronLeft, ChevronRight, 
   Clock, Users, CheckCircle2, ShieldCheck, MapPin, ArrowLeft
@@ -7,10 +8,26 @@ import {
 
 export default function ScheduleViewing() {
   const navigate = useNavigate();
+  const { scheduleViewing } = useModule3();
   
   // State for interactive selection
   const [selectedDate, setSelectedDate] = useState(10); // Default to April 10th
   const [selectedTime, setSelectedTime] = useState('10:00 AM'); // Default time
+  const [notice, setNotice] = useState('');
+
+  const handleConfirm = () => {
+    const date = new Date(2025, 3, selectedDate);
+    const dateKey = `2025-04-${String(selectedDate).padStart(2, '0')}`;
+    const dateLabel = date.toLocaleDateString('en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+
+    scheduleViewing(dateKey, dateLabel, selectedTime);
+    setNotice(`Viewing request added for ${dateLabel} at ${selectedTime}.`);
+  };
 
   const timeSlots = [
     { time: '09:00 AM', available: true },
@@ -197,9 +214,18 @@ export default function ScheduleViewing() {
                     </p>
                   </div>
 
-                  <button className="w-full mt-6 bg-primary hover:bg-primary-dark text-white py-2.5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-sm">
+                  <button
+                    type="button"
+                    onClick={handleConfirm}
+                    className="w-full mt-6 bg-primary hover:bg-primary-dark text-white py-2.5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  >
                     Confirm Viewing <CheckCircle2 className="w-4 h-4" />
                   </button>
+                  {notice && (
+                    <p role="status" className="mt-2 text-xs text-primary">
+                      {notice}
+                    </p>
+                  )}
                   <button className="w-full mt-2 py-2 text-[12px] font-bold text-gray-500 hover:text-gray-900 transition-colors">
                     Cancel
                   </button>
