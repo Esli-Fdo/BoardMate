@@ -241,7 +241,7 @@ function OwnerMessages() {
       </div>
 
       <section className="grid h-auto min-h-[760px] grid-cols-1 overflow-hidden rounded-card border border-line bg-white shadow-card lg:h-[calc(100vh-190px)] lg:min-h-[520px] lg:grid-cols-[minmax(250px,0.36fr)_minmax(0,1fr)]">
-        <aside className="flex min-h-[260px] max-h-[310px] flex-col border-b border-line bg-[#fbf9f8] lg:max-h-none lg:border-b-0 lg:border-r">
+        <aside className="flex min-h-[260px] max-h-[310px] flex-col border-b border-line bg-warm lg:max-h-none lg:border-b-0 lg:border-r">
           <div className="border-b border-line p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold text-ink">Conversations</h2>
@@ -403,7 +403,7 @@ function OwnerMessages() {
 
           <div
             aria-live="polite"
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#fdfdfd] px-4 py-3 sm:px-5"
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-page px-4 py-3 sm:px-5"
           >
             {activeMessages.map((message) => {
               const isOwner = message.sender === 'owner'
@@ -428,7 +428,7 @@ function OwnerMessages() {
                     className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3 py-2.5 text-[11px] leading-relaxed sm:max-w-[72%] ${
                       isOwner
                         ? 'rounded-br-sm bg-primary text-white'
-                        : 'rounded-bl-sm bg-[#f0eeee] text-ink'
+                        : 'rounded-bl-sm bg-warm text-ink'
                     }`}
                   >
                     {message.text}

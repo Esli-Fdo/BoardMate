@@ -65,7 +65,7 @@ export default function RequestBooking({
       : 'This booking request could not be found or is no longer available to edit.'
 
     return (
-      <div className="min-h-full bg-[#F8FAFC] font-sans -m-8 p-8">
+      <div className="min-h-full bg-page font-sans -m-8 p-8">
         <div className="mx-auto max-w-[760px] rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
           <h1 className="text-xl font-bold text-gray-900">
             {existingBooking ? 'Request cannot be edited' : 'Request not found'}
@@ -76,7 +76,7 @@ export default function RequestBooking({
           <button
             type="button"
             onClick={() => navigate('/student/bookings')}
-            className="mt-4 rounded-lg bg-[#047857] px-4 py-2 text-sm font-bold text-white hover:bg-[#065F46]"
+            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-dark"
           >
             Back to My Bookings
           </button>
@@ -86,7 +86,7 @@ export default function RequestBooking({
   }
 
   return (
-    <div className="min-h-full bg-[#F8FAFC] font-sans -m-8 p-8">
+    <div className="min-h-full bg-page font-sans -m-8 p-8">
       <div className="max-w-[760px] mx-auto">
             <button onClick={handleCancel} className="flex items-center justify-between text-[13px] font-semibold text-gray-500 mb-6 hover:text-gray-800 w-full">
               <span>{existingBooking ? '← Back to My Bookings' : '← Back to Accommodations'}</span> 
@@ -94,8 +94,8 @@ export default function RequestBooking({
             </button>
 
             <div className="mb-6">
-              <div className="flex items-center gap-2 text-[#047857] text-[11px] font-bold tracking-wider mb-2 uppercase">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#047857]"></span> Tenancy Application
+              <div className="flex items-center gap-2 text-primary text-[11px] font-bold tracking-wider mb-2 uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary"></span> Tenancy Application
               </div>
               <h1 className="text-[28px] font-bold text-gray-900 mb-1 tracking-tight">
                 {existingBooking ? 'Edit Booking Request' : 'Request Booking'}
@@ -113,7 +113,7 @@ export default function RequestBooking({
               <div className="mb-6">
                 <div className="flex justify-between items-center mb-2">
                   <label className="text-[13px] font-bold text-gray-900">Property Name</label>
-                  <span className="bg-[#ECFDF5] text-[#047857] text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1 border border-[#D1FAE5]">
+                  <span className="bg-primary-soft text-primary text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1 border border-primary/20">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Selected Property
                   </span>
                 </div>
@@ -134,7 +134,7 @@ export default function RequestBooking({
                       type="date" 
                       value={formData.moveInDate} 
                       onChange={(e) => setFormData({...formData, moveInDate: e.target.value})} 
-                      className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-[#047857]" 
+                      className="w-full pl-9 pr-3 py-2 border border-line rounded-lg text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   <p className="text-[11px] text-gray-500 mt-1.5">Earliest verified check-in available.</p>
@@ -145,7 +145,7 @@ export default function RequestBooking({
                     <select 
                       value={formData.duration} 
                       onChange={(e) => setFormData({...formData, duration: e.target.value})} 
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg appearance-none text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-[#047857] bg-white"
+                      className="w-full px-3 py-2 border border-line rounded-lg appearance-none text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-primary bg-white"
                     >
                       <option value="1 Academic Year (10 Months)">1 Academic Year (10 Months)</option>
                       <option value="6 Months Tenancy">6 Months</option>
@@ -166,7 +166,7 @@ export default function RequestBooking({
                   rows="4" 
                   value={formData.message}
                   onChange={(e) => setFormData({...formData, message: e.target.value})}
-                  className="w-full p-3 border border-gray-200 rounded-lg text-[13px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#047857] resize-none text-gray-700 bg-white"
+                  className="w-full p-3 border border-line rounded-lg text-[13px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary resize-none text-gray-700 bg-white"
                 ></textarea>
                 <div className="flex items-center gap-1.5 mt-2 text-[11px] text-gray-500">
                   <Info className="w-3.5 h-3.5 text-gray-400" /> Owners typically reply within 24 hours via BoardMate secure chat.
@@ -179,7 +179,7 @@ export default function RequestBooking({
                   type="checkbox" 
                   checked={formData.agreed} 
                   onChange={(e) => setFormData({...formData, agreed: e.target.checked})} 
-                  className="mt-0.5 w-4 h-4 text-[#047857] rounded border-gray-300 focus:ring-[#047857]" 
+                  className="mt-0.5 w-4 h-4 accent-primary rounded border-gray-300 focus:ring-primary"
                 />
                 <div>
                   <p className="text-[13px] font-semibold text-gray-900">I agree to abide by the standard student accommodation house rules.</p>
@@ -200,7 +200,7 @@ export default function RequestBooking({
                 </Button>
                 <div className="flex justify-end gap-3">
                 <button type="button" onClick={handleCancel} className="px-5 py-2 border border-gray-200 rounded-lg text-[13px] font-bold text-gray-700 hover:bg-gray-50 transition">Cancel</button>
-                <button type="submit" className="px-5 py-2 bg-[#047857] text-white rounded-lg text-[13px] font-bold hover:bg-[#065F46] transition flex items-center gap-2 shadow-sm">
+                <button type="submit" className="px-5 py-2 bg-primary text-white rounded-lg text-[13px] font-bold hover:bg-primary-dark transition flex items-center gap-2 shadow-sm">
                   {existingBooking ? 'Save Changes' : 'Submit Booking Request →'}
                 </button>
                 </div>

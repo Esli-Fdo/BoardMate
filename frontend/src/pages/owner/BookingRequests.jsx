@@ -9,12 +9,12 @@ export default function OwnerBookingRequests({ bookings, updateBookingStatus }) 
             
             <div className="flex flex-col gap-4 mb-8 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <div className="text-xs font-bold text-[#047857] tracking-wider mb-1 uppercase">Tenancy Management</div>
+                <div className="text-xs font-bold text-primary tracking-wider mb-1 uppercase">Tenancy Management</div>
                 <h1 className="text-[28px] font-bold text-gray-900 tracking-tight">Booking Requests</h1>
                 <p className="text-gray-500 text-[14px] mt-1">Review and manage incoming student boarding applications across your active properties.</p>
               </div>
               <div className="flex flex-col items-start gap-3 sm:items-end">
-                <div className="bg-[#ECFDF5] text-[#047857] px-4 py-2 rounded-full text-[13px] font-bold flex items-center gap-2 border border-[#D1FAE5]">
+                <div className="bg-primary-soft text-primary px-4 py-2 rounded-full text-[13px] font-bold flex items-center gap-2 border border-primary/20">
                   <Check className="w-4 h-4" /> {bookings.filter(b => b.status === 'Pending').length} requests awaiting decision
                 </div>
                 <Button as={Link} to="/owner/viewing-appointments" variant="outline">
@@ -39,7 +39,7 @@ export default function OwnerBookingRequests({ bookings, updateBookingStatus }) 
                     <tr key={booking.id} className="hover:bg-gray-50/50 transition">
                       <td className="px-6 py-5 flex items-center gap-4">
                         {/* Avatar */}
-                        <div className="w-10 h-10 rounded-full bg-[#ECFDF5] text-[#047857] flex items-center justify-center font-bold text-sm">
+                        <div className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center font-bold text-sm">
                           {booking.studentName.split(' ').map(n => n[0]).join('')}
                         </div>
                         <div>
@@ -56,8 +56,8 @@ export default function OwnerBookingRequests({ bookings, updateBookingStatus }) 
                       </td>
                       <td className="px-6 py-5">
                         <span className={`px-3 py-1.5 rounded-full text-[11px] font-bold border ${
-                          booking.status === 'Pending' ? 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]' : 
-                          booking.status === 'Confirmed' ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' : 
+                          booking.status === 'Pending' ? 'bg-warning-soft text-warning border-warning/30' :
+                          booking.status === 'Confirmed' ? 'bg-primary-soft text-primary border-primary/30' :
                           'bg-red-50 text-red-600 border-red-100'
                         }`}>
                           {booking.status}
@@ -74,7 +74,7 @@ export default function OwnerBookingRequests({ bookings, updateBookingStatus }) 
                             </button>
                             <button 
                               onClick={() => updateBookingStatus(booking.id, 'Confirmed')}
-                              className="px-4 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
+                              className="px-4 py-1.5 bg-primary hover:bg-primary-dark text-white rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
                             >
                               <Check className="w-4 h-4" /> Approve
                             </button>

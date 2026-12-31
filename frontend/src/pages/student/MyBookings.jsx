@@ -33,23 +33,22 @@ export default function MyBookings({ bookings }) {
     navigate(`/student/bookings/${encodeURIComponent(bookingId)}/edit`)
   }
 
-  // Custom status badge renderer to match your specific design
   const renderStatus = (status) => {
     switch(status) {
       case 'Confirmed':
-        return <span className="bg-[#ECFDF5] text-[#047857] px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 w-fit"><span className="w-1.5 h-1.5 rounded-full bg-[#047857]"></span> Confirmed</span>;
+        return <Badge variant="success" dot>Confirmed</Badge>
       case 'Pending':
-        return <span className="bg-[#FEF3C7] text-[#B45309] px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 w-fit"><span className="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span> Pending Approval</span>;
+        return <Badge variant="warning" dot>Pending Approval</Badge>
       case 'Completed':
-        return <span className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 w-fit"><span className="w-1.5 h-1.5 rounded-full bg-gray-500"></span> Completed</span>;
+        return <Badge variant="neutral" dot>Completed</Badge>
       case 'Cancelled':
-        return <span className="bg-red-50 text-red-600 px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 w-fit"><span className="w-1.5 h-1.5 rounded-full bg-red-600"></span> Cancelled</span>;
+        return <Badge variant="danger" dot>Cancelled</Badge>
       case 'Rejected':
-        return <span className="bg-red-50 text-red-600 px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 w-fit"><span className="w-1.5 h-1.5 rounded-full bg-red-600"></span> Rejected</span>;
+        return <Badge variant="danger" dot>Rejected</Badge>
       default:
-        return <span className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full text-[11px] font-bold">{status}</span>;
+        return <Badge variant="neutral">{status}</Badge>
     }
-  };
+  }
 
   const getDateSummary = (booking) => {
     if (booking.status === 'Completed') {
@@ -70,14 +69,14 @@ export default function MyBookings({ bookings }) {
   };
 
   return (
-    <div className="min-h-full bg-[#F8FAFC] font-sans -m-8 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-full bg-page font-sans -m-8 p-4 sm:p-6 lg:p-8">
       <div className="max-w-[1100px] mx-auto">
             
             {/* Header & Actions */}
             <div className="flex flex-col gap-4 mb-6 md:flex-row md:items-start md:justify-between">
               <div>
-                <h1 className="text-[28px] font-bold text-gray-900 mb-1 tracking-tight">My Bookings</h1>
-                <p className="text-gray-500 text-[14px]">Track and manage your accommodation booking requests and tenancy status.</p>
+                <h1 className="text-[28px] font-bold text-ink mb-1 tracking-tight">My Bookings</h1>
+                <p className="text-muted text-[14px]">Track and manage your accommodation booking requests and tenancy status.</p>
               </div>
               <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center md:w-auto">
                 <div className="relative w-full sm:w-64">
@@ -85,10 +84,10 @@ export default function MyBookings({ bookings }) {
                   <input 
                     type="text" 
                     placeholder="Filter bookings..." 
-                    className="w-full bg-white border border-gray-200 pl-9 pr-4 py-2 rounded-lg text-[13px] focus:outline-none focus:ring-2 focus:ring-[#047857]" 
+                    className="w-full bg-white border border-line pl-9 pr-4 py-2 rounded-lg text-[13px] focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
-                <button onClick={() => navigate('/student/bookings/request')} className="w-full justify-center bg-[#047857] hover:bg-[#065F46] text-white px-4 py-2 rounded-lg text-[13px] font-bold flex items-center gap-2 shadow-sm transition-colors sm:w-auto">
+                <button onClick={() => navigate('/student/bookings/request')} className="w-full justify-center bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-[13px] font-bold flex items-center gap-2 shadow-sm transition-colors sm:w-auto">
                   + New Booking Request
                 </button>
               </div>
@@ -98,7 +97,7 @@ export default function MyBookings({ bookings }) {
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
               <table className="w-full min-w-[680px] text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F8FAFC] border-b border-gray-200 text-[11px] text-gray-500 font-bold uppercase tracking-wider">
+                  <tr className="bg-page border-b border-line text-[11px] text-muted font-bold uppercase tracking-wider">
                     <th className="px-6 py-4 font-bold">Property</th>
                     <th className="px-6 py-4 font-bold">Date & Tenancy</th>
                     <th className="px-6 py-4 font-bold">Status</th>
@@ -127,7 +126,7 @@ export default function MyBookings({ bookings }) {
     <div className="flex flex-col items-end gap-2">
       <button
         onClick={() => navigate('/student/rental-agreement')}
-        className="text-[#047857] font-semibold text-[13px] flex items-center justify-end gap-1 hover:underline transition-colors"
+        className="text-primary font-semibold text-[13px] flex items-center justify-end gap-1 hover:underline transition-colors"
       >
         View Agreement <ChevronRight className="w-4 h-4" />
       </button>
@@ -135,7 +134,7 @@ export default function MyBookings({ bookings }) {
         onClick={() =>
           navigate(`/student/bookings/${encodeURIComponent(booking.id)}/checklists`)
         }
-        className="text-[#047857] font-semibold text-[13px] flex items-center justify-end gap-1 hover:underline transition-colors"
+        className="text-primary font-semibold text-[13px] flex items-center justify-end gap-1 hover:underline transition-colors"
       >
         <ClipboardCheck className="w-4 h-4" />
         Move-in / out checklist
@@ -144,14 +143,14 @@ export default function MyBookings({ bookings }) {
   ) : booking.status === 'Completed' ? (
     <button 
       onClick={() => setSelectedBooking(booking)}
-      className="text-[#047857] font-semibold text-[13px] flex items-center justify-end gap-1 hover:underline ml-auto transition-colors"
+      className="text-primary font-semibold text-[13px] flex items-center justify-end gap-1 hover:underline ml-auto transition-colors"
     >
       View Details <ChevronRight className="w-4 h-4" />
     </button>
   ) : booking.status === 'Pending' ? (
     <button 
       onClick={() => setSelectedBooking(booking)}
-      className="text-[#047857] font-semibold text-[13px] flex items-center justify-end gap-1 hover:underline ml-auto transition-colors"
+      className="text-primary font-semibold text-[13px] flex items-center justify-end gap-1 hover:underline ml-auto transition-colors"
     >
       View Request <ChevronRight className="w-4 h-4" />
     </button>
@@ -181,7 +180,7 @@ export default function MyBookings({ bookings }) {
                         <span>Showing {bookings.length} accommodation bookings</span>
                         <div className="flex gap-1">
                           <button className="px-3 py-1.5 rounded bg-white border border-gray-200 text-gray-400 cursor-not-allowed">Previous</button>
-                          <button className="px-3 py-1.5 rounded bg-[#047857] text-white font-bold">1</button>
+                          <button className="px-3 py-1.5 rounded bg-primary text-white font-bold">1</button>
                           <button className="px-3 py-1.5 rounded bg-white border border-gray-200 text-gray-500 hover:bg-gray-50">Next</button>
                         </div>
                       </div>

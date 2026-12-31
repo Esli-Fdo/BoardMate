@@ -28,7 +28,7 @@ export default function ScheduleViewing() {
   ];
 
   return (
-    <div className="min-h-full bg-[#F8FAFC] font-sans -m-8 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-full bg-page font-sans -m-8 p-4 sm:p-6 lg:p-8">
       <div className="max-w-[1100px] mx-auto">
             
             {/* Breadcrumb & Header */}
@@ -57,7 +57,7 @@ export default function ScheduleViewing() {
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <h2 className="font-bold text-gray-900 text-[16px]">Green View Residence</h2>
-                    <span className="bg-[#ECFDF5] text-[#047857] border border-[#D1FAE5] text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="bg-primary-soft text-primary border border-primary/20 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> Verified Listing
                     </span>
                   </div>
@@ -87,7 +87,7 @@ export default function ScheduleViewing() {
               <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:col-span-2">
                 <div className="flex justify-between items-center mb-6">
                   <h3 className="font-bold text-gray-900 text-[16px] flex items-center gap-2">
-                    <CalendarIcon className="w-5 h-5 text-[#047857]" /> Select Date
+                    <CalendarIcon className="w-5 h-5 text-primary" /> Select Date
                   </h3>
                   <div className="flex items-center gap-4 text-[14px] font-bold text-gray-800">
                     <button className="p-1 hover:bg-gray-100 rounded"><ChevronLeft className="w-4 h-4" /></button>
@@ -113,11 +113,11 @@ export default function ScheduleViewing() {
                         key={day}
                         onClick={() => setSelectedDate(day)}
                         className={`py-3 text-[13px] font-medium rounded-lg cursor-pointer flex flex-col items-center justify-center relative
-                          ${isSelected ? 'bg-[#047857] text-white shadow-md' : 'text-gray-700 hover:bg-gray-50'}`}
+                          ${isSelected ? 'bg-primary text-white shadow-md' : 'text-gray-700 hover:bg-gray-50'}`}
                       >
                         {day}
                         {/* Green dot for available dates */}
-                        {!isSelected && day >= 8 && <span className="w-1 h-1 rounded-full bg-[#047857] absolute bottom-1.5"></span>}
+                        {!isSelected && day >= 8 && <span className="w-1 h-1 rounded-full bg-primary absolute bottom-1.5"></span>}
                       </div>
                     );
                   })}
@@ -126,11 +126,11 @@ export default function ScheduleViewing() {
                 {/* Calendar Legend */}
                 <div className="flex flex-col gap-2 mt-6 pt-4 border-t border-gray-100 bg-gray-50 rounded-lg px-4 py-3 sm:flex-row sm:justify-between">
                   <div className="flex gap-4 text-[11px] font-medium text-gray-600">
-                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#047857]"></span> Slots Available</span>
+                    <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary"></span> Slots Available</span>
                     <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-gray-300"></span> Unavailable</span>
                   </div>
                   <span className="text-[11px] font-medium text-gray-600 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#047857]" /> Host available on weekdays
+                    <Clock className="w-3.5 h-3.5 text-primary" /> Host available on weekdays
                   </span>
                 </div>
               </div>
@@ -145,7 +145,7 @@ export default function ScheduleViewing() {
                       <h3 className="font-bold text-gray-900 text-[15px]">Available Time Slots</h3>
                       <p className="text-[11px] text-gray-500 mt-0.5">Thursday, 10 April 2025</p>
                     </div>
-                    <span className="bg-[#ECFDF5] text-[#047857] text-[11px] font-bold px-2 py-1 rounded-full">6 Slots</span>
+                    <span className="bg-primary-soft text-primary text-[11px] font-bold px-2 py-1 rounded-full">6 Slots</span>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-3">
@@ -155,7 +155,7 @@ export default function ScheduleViewing() {
                         onClick={() => setSelectedTime(slot.time)}
                         className={`px-3 py-2.5 rounded-lg text-[12px] font-semibold cursor-pointer border flex justify-between items-center transition-colors
                           ${selectedTime === slot.time 
-                            ? 'bg-[#ECFDF5] border-[#047857] text-[#047857]' 
+                            ? 'bg-primary-soft border-primary text-primary'
                             : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'}`}
                       >
                         {slot.time}
@@ -166,9 +166,9 @@ export default function ScheduleViewing() {
                 </div>
 
                 {/* Appointment Summary */}
-                <div className="bg-[#F8FAFC] rounded-xl border border-gray-200 p-6">
+                <div className="bg-page rounded-xl border border-line p-6">
                   <h3 className="font-bold text-gray-900 text-[14px] flex items-center gap-2 mb-4">
-                    <CalendarIcon className="w-4 h-4 text-[#047857]" /> Appointment Summary
+                    <CalendarIcon className="w-4 h-4 text-primary" /> Appointment Summary
                   </h3>
                   
                   <div className="space-y-3 text-[12px]">
@@ -192,12 +192,12 @@ export default function ScheduleViewing() {
 
                   <div className="mt-6 pt-4 border-t border-gray-200">
                     <p className="text-[11px] text-gray-500 leading-relaxed flex gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0" />
+                      <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
                       Free rescheduling up to 4 hours before. You will receive an SMS and WhatsApp confirmation pass with visitor QR code.
                     </p>
                   </div>
 
-                  <button className="w-full mt-6 bg-[#047857] hover:bg-[#065F46] text-white py-2.5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-sm">
+                  <button className="w-full mt-6 bg-primary hover:bg-primary-dark text-white py-2.5 rounded-lg text-[13px] font-bold flex items-center justify-center gap-2 transition-colors shadow-sm">
                     Confirm Viewing <CheckCircle2 className="w-4 h-4" />
                   </button>
                   <button className="w-full mt-2 py-2 text-[12px] font-bold text-gray-500 hover:text-gray-900 transition-colors">
@@ -211,7 +211,7 @@ export default function ScheduleViewing() {
             {/* Footer Tip Banner */}
             <div className="mt-6 bg-white rounded-xl border border-gray-200 p-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#ECFDF5] flex items-center justify-center text-[#047857]">
+                <div className="w-8 h-8 rounded-full bg-primary-soft flex items-center justify-center text-primary">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
@@ -219,7 +219,7 @@ export default function ScheduleViewing() {
                   <p className="text-[12px] text-gray-500">Bring your Student ID card. You can request room sound checks and inspection of utility meters on-site.</p>
                 </div>
               </div>
-              <button className="text-[12px] font-bold text-[#047857] hover:underline flex items-center gap-1">
+              <button className="text-[12px] font-bold text-primary hover:underline flex items-center gap-1">
                 Read viewing guidelines →
               </button>
             </div>
