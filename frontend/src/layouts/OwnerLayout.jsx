@@ -13,6 +13,7 @@ function OwnerLayout() {
       user={user}
       searchPlaceholder="Search properties, bookings, or students..."
       hasNotifications
+      notificationTo="/owner/notifications"
       sidebar={{
         items: ownerMenu,
         helpTo: '/owner/help',

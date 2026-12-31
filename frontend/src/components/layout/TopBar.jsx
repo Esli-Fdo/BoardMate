@@ -1,7 +1,15 @@
 import { Bell, Search, User } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import Input from '../common/Input'
 
-function TopBar({ user, searchPlaceholder = 'Search...', hasNotifications = false }) {
+function TopBar({
+  user,
+  searchPlaceholder = 'Search...',
+  hasNotifications = false,
+  notificationTo,
+}) {
+  const NotificationControl = notificationTo ? Link : 'button'
+
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-6">
       <Input
@@ -12,8 +20,8 @@ function TopBar({ user, searchPlaceholder = 'Search...', hasNotifications = fals
       />
 
       <div className="flex items-center gap-5">
-        <button
-          type="button"
+        <NotificationControl
+          {...(notificationTo ? { to: notificationTo } : { type: 'button' })}
           aria-label="Notifications"
           className="relative rounded-control p-2 text-muted hover:bg-page hover:text-ink"
         >
@@ -21,7 +29,7 @@ function TopBar({ user, searchPlaceholder = 'Search...', hasNotifications = fals
           {hasNotifications && (
             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger" />
           )}
-        </button>
+        </NotificationControl>
 
         <div className="flex items-center gap-3 border-l border-line pl-5">
           <div className="text-right leading-tight">

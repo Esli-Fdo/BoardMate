@@ -13,6 +13,7 @@ function StudentLayout() {
       user={user}
       searchPlaceholder="Search properties, university campuses, landlords..."
       hasNotifications
+      notificationTo="/student/notifications"
       sidebar={{
         subtitle: 'Student Accommodation',
         sectionLabel: 'Main Menu',

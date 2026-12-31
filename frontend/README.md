@@ -31,7 +31,7 @@ It shows every shared colour and component. Check it before building anything ne
 1. **Reuse shared components.** Never create your own Button, Input, Card, Modal, Navbar or Sidebar.
 2. **Use design tokens, not hex codes.** Write `bg-primary`, not `bg-[#0f6e4f]`.
 3. **Follow the Figma design.** Do not invent a different look.
-4. **Do not edit `App.jsx`.** Add your pages to your role's routes file (see below).
+4. **Avoid editing `App.jsx` for routine pages.** Add pages to your role's routes file (see below); standalone cross-role flows and shared demo state may need App-level wiring.
 5. **If a shared component is missing something, ask the team lead.** Do not copy it and change it.
 
 ## Folder structure
@@ -170,7 +170,19 @@ import MyBookings from '../pages/student/MyBookings'
 { path: 'bookings', element: <MyBookings /> },
 ```
 
-You never need to touch `App.jsx`.
+For standard pages, no `App.jsx` change is needed. It is reserved for standalone cross-role routes and shared state.
+
+## Booking demo pages
+
+Student booking pages are available inside the shared student dashboard at `/student/bookings`, `/student/bookings/request`, `/student/viewings`, and `/student/bookings/:bookingId/checklists`. Pending requests can also be edited at `/student/bookings/:bookingId/edit`. The legacy paths `/request-booking`, `/my-bookings`, and `/viewing-appointments` redirect to the matching student routes.
+
+Owner booking, tenancy, and notifications pages are available inside the shared owner dashboard at `/owner/booking-requests`, `/owner/viewing-appointments`, `/owner/generate-agreement`, `/owner/tenants`, `/owner/tenants/payments`, `/owner/tenants/deposits`, and `/owner/notifications`. The `/owner/bookings` menu route redirects to booking requests.
+
+Booking and cross-portal demo state (viewing requests, the primary student-owner conversation, and agreement drafts) is held in memory and resets on refresh. These workflows are not connected to backend services.
+
+## Student payments and messages
+
+Student payments, messages, notifications, and rental agreement pages are available at `/student/payments`, `/student/messages`, `/student/notifications`, and `/student/rental-agreement` inside the shared student dashboard. They use local sample data. The primary student-owner conversation is shared only within the running app preview; payment processing and external message delivery are not connected to the backend.
 
 ## Git workflow
 
