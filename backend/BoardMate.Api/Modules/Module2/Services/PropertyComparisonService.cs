@@ -110,10 +110,10 @@ public static class PropertyComparisonService
                 $"A maximum of {MaximumProperties} properties can be compared.");
         }
 
-        if (request.PropertyIds.Any(id => id == Guid.Empty))
+        if (request.PropertyIds.Any(id => id <= 0))
         {
             throw new ArgumentException(
-                "Property IDs cannot be empty.");
+                "Property IDs must be positive integers.");
         }
 
         if (request.PropertyIds.Distinct().Count() !=

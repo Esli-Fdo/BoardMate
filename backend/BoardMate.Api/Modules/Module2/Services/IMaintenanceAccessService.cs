@@ -4,13 +4,13 @@ public interface IMaintenanceAccessService
 {
     Task<bool> CanCreateRequestAsync(
         string studentId,
-        Guid propertyId,
-        Guid? roomId);
+        int propertyId,
+        int? roomId);
 
-    Task<List<Guid>> GetOwnedPropertyIdsAsync(
+    Task<List<int>> GetOwnedPropertyIdsAsync(
         string ownerId);
 
     Task<bool> IsPropertyOwnerAsync(
         string ownerId,
-        Guid propertyId);
+        int propertyId);
 }

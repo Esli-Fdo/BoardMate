@@ -8,9 +8,11 @@ namespace BoardMate.Api.Modules.Module2.Dtos;
 public class CreateMaintenanceRequestDto
 {
     [Required]
-    public Guid PropertyId { get; set; }
+    [Range(1, int.MaxValue)]
+    public int PropertyId { get; set; }
 
-    public Guid? RoomId { get; set; }
+    [Range(1, int.MaxValue)]
+    public int? RoomId { get; set; }
 
     [Required]
     [MaxLength(MaintenanceConstants.MaxTitleLength)]

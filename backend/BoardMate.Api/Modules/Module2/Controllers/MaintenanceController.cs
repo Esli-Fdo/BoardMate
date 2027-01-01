@@ -122,9 +122,9 @@ public class MaintenanceController : ControllerBase
     }
 
     // Retrieve a specific maintenance request
-    [HttpGet("{id:guid}")]
+    [HttpGet("{id:int}")]
     [Authorize(Roles = "Student,Owner")]
-    public async Task<IActionResult> GetRequestById(Guid id)
+    public async Task<IActionResult> GetRequestById(int id)
     {
         var userId = GetCurrentUserId();
 
@@ -165,10 +165,10 @@ public class MaintenanceController : ControllerBase
     }
 
     // Update the maintenance request status
-    [HttpPatch("{id:guid}/status")]
+    [HttpPatch("{id:int}/status")]
     [Authorize(Roles = "Owner")]
     public async Task<IActionResult> UpdateStatus(
-        Guid id,
+        int id,
         [FromBody] UpdateMaintenanceStatusDto dto)
     {
         var ownerId = GetCurrentUserId();
@@ -224,9 +224,9 @@ public class MaintenanceController : ControllerBase
     }
 
     // Retrieve maintenance request history
-    [HttpGet("{id:guid}/history")]
+    [HttpGet("{id:int}/history")]
     [Authorize(Roles = "Student,Owner")]
-    public async Task<IActionResult> GetRequestHistory(Guid id)
+    public async Task<IActionResult> GetRequestHistory(int id)
     {
         var userId = GetCurrentUserId();
 
@@ -265,12 +265,12 @@ public class MaintenanceController : ControllerBase
     }
 
     // Retrieve a photo after checking request access permissions
-    [HttpGet("{id:guid}/photo")]
+    [HttpGet("{id:int}/photo")]
     [Authorize(Roles = "Student,Owner")]
     [ResponseCache(
         NoStore = true,
         Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> GetRequestPhoto(Guid id)
+    public async Task<IActionResult> GetRequestPhoto(int id)
     {
         var userId = GetCurrentUserId();
 

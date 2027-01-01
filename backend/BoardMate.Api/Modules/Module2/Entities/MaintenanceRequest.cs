@@ -4,13 +4,13 @@ namespace BoardMate.Api.Modules.Module2.Entities;
 
 public class MaintenanceRequest
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public int Id { get; set; }
 
     public string StudentId { get; set; } = string.Empty;
 
-    public Guid PropertyId { get; set; }
+    public int PropertyId { get; set; }
 
-    public Guid? RoomId { get; set; }
+    public int? RoomId { get; set; }
 
     public string Title { get; set; } = string.Empty;
 

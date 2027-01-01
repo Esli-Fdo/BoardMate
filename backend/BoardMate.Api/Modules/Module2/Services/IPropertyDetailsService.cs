@@ -5,6 +5,6 @@ namespace BoardMate.Api.Modules.Module2.Services;
 public interface IPropertyDetailsService
 {
     Task<PropertyDetailsResponseDto?> GetPropertyDetailsAsync(
-        Guid propertyId,
+        int propertyId,
         string? university = null);
 }

@@ -15,15 +15,15 @@ public interface IMaintenanceService
         string ownerId);
 
     Task<MaintenanceRequestResponseDto?> GetRequestByIdAsync(
-        Guid requestId,
+        int requestId,
         string userId);
 
     Task<MaintenanceRequestResponseDto> UpdateStatusAsync(
-        Guid requestId,
+        int requestId,
         string ownerId,
         UpdateMaintenanceStatusDto dto);
 
     Task<List<MaintenanceUpdateResponseDto>> GetRequestHistoryAsync(
-        Guid requestId,
+        int requestId,
         string userId);
 }

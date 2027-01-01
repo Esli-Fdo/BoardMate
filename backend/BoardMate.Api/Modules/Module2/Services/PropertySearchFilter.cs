@@ -195,7 +195,7 @@ public static class PropertySearchFilter
 
         // Keep the ordering consistent when values are equal
         return sortedResults
-            .ThenBy(property => property.Id, StringComparer.Ordinal);
+            .ThenBy(property => property.Id);
     }
 
     private static double CalculateRecommendationScore(

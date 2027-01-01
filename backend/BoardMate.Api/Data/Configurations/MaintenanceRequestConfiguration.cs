@@ -15,6 +15,9 @@ public class MaintenanceRequestConfiguration
 
         builder.HasKey(request => request.Id);
 
+        builder.Property(request => request.Id)
+            .ValueGeneratedOnAdd();
+
         builder.Property(request => request.StudentId)
             .IsRequired();
 

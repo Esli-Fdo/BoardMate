@@ -1,4 +1,3 @@
-
 using BoardMate.Api.Modules.Module2.Dtos;
 using BoardMate.Api.Modules.Module2.Services;
 using Xunit;
@@ -13,7 +12,7 @@ public class PropertyComparisonServiceTests
         {
             new()
             {
-                Id = Guid.NewGuid(),
+                Id = 1,
                 Title = "Green Residence",
                 University = "University of Moratuwa",
                 Rent = 12000,
@@ -24,7 +23,7 @@ public class PropertyComparisonServiceTests
             },
             new()
             {
-                Id = Guid.NewGuid(),
+                Id = 2,
                 Title = "City Residence",
                 University = "University of Moratuwa",
                 Rent = 18000,
@@ -35,7 +34,7 @@ public class PropertyComparisonServiceTests
             },
             new()
             {
-                Id = Guid.NewGuid(),
+                Id = 3,
                 Title = "Lake Residence",
                 University = "University of Moratuwa",
                 Rent = 15000,
@@ -336,10 +335,10 @@ public class PropertyComparisonServiceTests
         {
             PropertyIds = new()
             {
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                Guid.NewGuid()
+                1,
+                2,
+                3,
+                4
             }
         };
 
@@ -367,12 +366,16 @@ public class PropertyComparisonServiceTests
                 properties, request));
     }
 
-    [Fact]
-    public void CompareProperties_EmptyGuid_ThrowsException()
+    // Verify that zero and negative property IDs are rejected
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void CompareProperties_InvalidId_ThrowsException(
+        int invalidId)
     {
         var request = new PropertyComparisonRequestDto
         {
-            PropertyIds = new() { Guid.Empty }
+            PropertyIds = new() { invalidId }
         };
 
         Assert.Throws<ArgumentException>(() =>
@@ -380,12 +383,13 @@ public class PropertyComparisonServiceTests
                 CreateProperties(), request));
     }
 
+    // Verify that a valid but unknown property ID is rejected
     [Fact]
     public void CompareProperties_UnknownPropertyId_ThrowsException()
     {
         var request = new PropertyComparisonRequestDto
         {
-            PropertyIds = new() { Guid.NewGuid() }
+            PropertyIds = new() { 999 }
         };
 
         Assert.Throws<KeyNotFoundException>(() =>

@@ -15,6 +15,9 @@ public class MaintenanceUpdateConfiguration
 
         builder.HasKey(update => update.Id);
 
+        builder.Property(update => update.Id)
+            .ValueGeneratedOnAdd();
+
         builder.Property(update => update.MaintenanceRequestId)
             .IsRequired();
 
@@ -31,7 +34,7 @@ public class MaintenanceUpdateConfiguration
         builder.Property(update => update.CreatedAt)
             .IsRequired();
 
-        builder.HasOne<MaintenanceRequest>()
+        builder.HasOne(update => update.MaintenanceRequest)
             .WithMany()
             .HasForeignKey(update => update.MaintenanceRequestId)
             .OnDelete(DeleteBehavior.Restrict);

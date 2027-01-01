@@ -1,4 +1,3 @@
-
 using BoardMate.Api.Modules.Module2.Dtos;
 using BoardMate.Api.Modules.Module2.Services;
 using Xunit;
@@ -23,7 +22,7 @@ public class PropertyRankingServiceTests
     {
         return new PropertySearchResponseDto
         {
-            Id = "A",
+            Id = 1,
             Rent = 12000,
             Distance = 0,
             Rating = 5,
@@ -230,14 +229,14 @@ public class PropertyRankingServiceTests
     public void RankProperties_ReturnsHighestScoreFirst()
     {
         var bestProperty = CreateProperty();
-        bestProperty.Id = "A";
+        bestProperty.Id = 1;
 
         var averageProperty = CreateProperty();
-        averageProperty.Id = "B";
+        averageProperty.Id = 2;
         averageProperty.Distance = 3;
 
         var lowProperty = CreateProperty();
-        lowProperty.Id = "C";
+        lowProperty.Id = 3;
         lowProperty.Rent = 30000;
         lowProperty.Distance = 5;
 
@@ -252,7 +251,7 @@ public class PropertyRankingServiceTests
             properties, CreatePreferences());
 
         Assert.Equal(
-            new[] { "A", "B", "C" },
+            new[] { 1, 2, 3 },
             result.Select(property => property.Id));
     }
 
@@ -260,10 +259,10 @@ public class PropertyRankingServiceTests
     public void RankProperties_EqualScores_UsesPropertyId()
     {
         var firstProperty = CreateProperty();
-        firstProperty.Id = "A";
+        firstProperty.Id = 1;
 
         var secondProperty = CreateProperty();
-        secondProperty.Id = "B";
+        secondProperty.Id = 2;
 
         var properties = new List<PropertySearchResponseDto>
         {
@@ -275,7 +274,35 @@ public class PropertyRankingServiceTests
             properties, CreatePreferences());
 
         Assert.Equal(
-            new[] { "A", "B" },
+            new[] { 1, 2 },
+            result.Select(property => property.Id));
+    }
+
+    // Verify numeric ID ordering when properties have equal scores
+    [Fact]
+    public void RankProperties_EqualScores_UsesNumericIdOrder()
+    {
+        var firstProperty = CreateProperty();
+        firstProperty.Id = 10;
+
+        var secondProperty = CreateProperty();
+        secondProperty.Id = 2;
+
+        var thirdProperty = CreateProperty();
+        thirdProperty.Id = 1;
+
+        var properties = new List<PropertySearchResponseDto>
+        {
+            firstProperty,
+            secondProperty,
+            thirdProperty
+        };
+
+        var result = PropertyRankingService.RankProperties(
+            properties, CreatePreferences());
+
+        Assert.Equal(
+            new[] { 1, 2, 10 },
             result.Select(property => property.Id));
     }
 

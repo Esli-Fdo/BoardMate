@@ -1,9 +1,8 @@
-
 namespace BoardMate.Api.Modules.Module2.Dtos;
 
 public class PropertySearchResponseDto
 {
-    public string Id { get; set; } = string.Empty;
+    public int Id { get; set; }
 
     public string Title { get; set; } = string.Empty;
 

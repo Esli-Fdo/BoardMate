@@ -21,10 +21,10 @@ public static class PropertyRankingService
         ValidatePreferences(preferences);
 
         return properties
-            .OrderByDescending(property =>
-                CalculateScore(property, preferences))
-            .ThenBy(property => property.Id, StringComparer.Ordinal)
-            .ToList();
+    .OrderByDescending(property =>
+        CalculateScore(property, preferences))
+    .ThenBy(property => property.Id)
+    .ToList();
     }
 
     public static double CalculateScore(

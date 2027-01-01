@@ -4,13 +4,13 @@ namespace BoardMate.Api.Modules.Module2.Dtos;
 
 public class MaintenanceRequestResponseDto
 {
-    public Guid Id { get; set; }
+    public int Id { get; set; }
 
     public string StudentId { get; set; } = string.Empty;
 
-    public Guid PropertyId { get; set; }
+    public int PropertyId { get; set; }
 
-    public Guid? RoomId { get; set; }
+    public int? RoomId { get; set; }
 
     public string Title { get; set; } = string.Empty;
 

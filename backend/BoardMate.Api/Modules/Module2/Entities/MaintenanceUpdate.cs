@@ -4,9 +4,9 @@ namespace BoardMate.Api.Modules.Module2.Entities;
 
 public class MaintenanceUpdate
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public int Id { get; set; }
 
-    public Guid MaintenanceRequestId { get; set; }
+    public int MaintenanceRequestId { get; set; }
 
     public string UpdatedByUserId { get; set; } = string.Empty;
 
@@ -15,4 +15,7 @@ public class MaintenanceUpdate
     public string Message { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public MaintenanceRequest MaintenanceRequest { get; set; }
+        = null!;
 }

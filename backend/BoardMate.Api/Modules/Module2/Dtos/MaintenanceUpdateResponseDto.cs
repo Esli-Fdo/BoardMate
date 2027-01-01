@@ -4,9 +4,9 @@ namespace BoardMate.Api.Modules.Module2.Dtos;
 
 public class MaintenanceUpdateResponseDto
 {
-    public Guid Id { get; set; }
+    public int Id { get; set; }
 
-    public Guid MaintenanceRequestId { get; set; }
+    public int MaintenanceRequestId { get; set; }
 
     public string UpdatedByUserId { get; set; } = string.Empty;
 

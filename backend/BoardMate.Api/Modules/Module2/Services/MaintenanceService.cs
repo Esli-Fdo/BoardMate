@@ -82,7 +82,7 @@ public class MaintenanceService : IMaintenanceService
 
     // Retrieve a single request after checking access permissions
     public async Task<MaintenanceRequestResponseDto?>
-        GetRequestByIdAsync(Guid requestId, string userId)
+        GetRequestByIdAsync(int requestId, string userId)
     {
         ValidateUserId(userId);
 
@@ -100,7 +100,7 @@ public class MaintenanceService : IMaintenanceService
 
     // Allow only the property owner to update a request status
     public async Task<MaintenanceRequestResponseDto> UpdateStatusAsync(
-        Guid requestId,
+        int requestId,
         string ownerId,
         UpdateMaintenanceStatusDto dto)
     {
@@ -114,7 +114,7 @@ public class MaintenanceService : IMaintenanceService
 
     // Retrieve request history for an authorized user
     public async Task<List<MaintenanceUpdateResponseDto>>
-        GetRequestHistoryAsync(Guid requestId, string userId)
+        GetRequestHistoryAsync(int requestId, string userId)
     {
         ValidateUserId(userId);
 
@@ -210,12 +210,13 @@ public class MaintenanceService : IMaintenanceService
             throw new ArgumentException("Student ID is required.");
         }
 
-        if (dto.PropertyId == Guid.Empty)
+        if (dto.PropertyId <= 0)
         {
-            throw new ArgumentException("Property ID is required.");
+            throw new ArgumentException(
+                "Property ID must be a positive integer.");
         }
 
-        if (dto.RoomId == Guid.Empty)
+        if (dto.RoomId.HasValue && dto.RoomId.Value <= 0)
         {
             throw new ArgumentException("Invalid room ID.");
         }
@@ -259,16 +260,13 @@ public class MaintenanceService : IMaintenanceService
 
     // Validate status update input
     private static void ValidateStatusUpdate(
-        Guid requestId,
+        int requestId,
         string ownerId,
         UpdateMaintenanceStatusDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        if (requestId == Guid.Empty)
-        {
-            throw new ArgumentException("Request ID is required.");
-        }
+        ValidateRequestId(requestId);
 
         if (string.IsNullOrWhiteSpace(ownerId))
         {
@@ -293,6 +291,16 @@ public class MaintenanceService : IMaintenanceService
         {
             throw new ArgumentException(
                 $"Update message cannot exceed {MaintenanceConstants.MaxUpdateMessageLength} characters.");
+        }
+    }
+
+    // Validate integer maintenance request IDs
+    private static void ValidateRequestId(int requestId)
+    {
+        if (requestId <= 0)
+        {
+            throw new ArgumentException(
+                "Request ID must be a positive integer.");
         }
     }
 
@@ -328,9 +336,11 @@ public class MaintenanceService : IMaintenanceService
             CreatedAt = DateTime.UtcNow
         };
 
+        // Link the history record using the navigation property.
+        // EF Core assigns the generated request ID to the foreign key.
         var initialUpdate = new MaintenanceUpdate
         {
-            MaintenanceRequestId = request.Id,
+            MaintenanceRequest = request,
             UpdatedByUserId = studentId,
             Status = MaintenanceStatus.Open,
             Message = "Maintenance request submitted.",
@@ -353,13 +363,11 @@ public class MaintenanceService : IMaintenanceService
         }
         catch
         {
-            // Check whether the database record exists before
-            // deleting the uploaded photo.
+            // Check the unique photo path because the generated
+            // request ID may not be available after a failed save.
             if (request.ImagePath != null)
             {
-                await CleanupFailedPhotoAsync(
-                    request.Id,
-                    request.ImagePath);
+                await CleanupFailedPhotoAsync(request.ImagePath);
             }
 
             throw;
@@ -369,16 +377,14 @@ public class MaintenanceService : IMaintenanceService
     }
 
     // Remove an unused photo only when the database confirms
-    // that its maintenance request was not saved.
-    private async Task CleanupFailedPhotoAsync(
-        Guid requestId,
-        string imagePath)
+    // that no maintenance request references it.
+    private async Task CleanupFailedPhotoAsync(string imagePath)
     {
         try
         {
             var requestExists = await _context.MaintenanceRequests
                 .AsNoTracking()
-                .AnyAsync(request => request.Id == requestId);
+                .AnyAsync(request => request.ImagePath == imagePath);
 
             if (!requestExists)
             {
@@ -390,14 +396,14 @@ public class MaintenanceService : IMaintenanceService
             // Preserve the original error if cleanup also fails.
             _logger.LogWarning(
                 ex,
-                "Could not clean up photo for maintenance request {RequestId}",
-                requestId);
+                "Could not clean up maintenance photo {ImagePath}",
+                imagePath);
         }
     }
 
     // Retrieve requests for a list of authorized property IDs
     private async Task<List<MaintenanceRequestResponseDto>>
-        GetRequestsByPropertyIdsAsync(List<Guid> propertyIds)
+        GetRequestsByPropertyIdsAsync(List<int> propertyIds)
     {
         var requests = await _context.MaintenanceRequests
             .AsNoTracking()
@@ -411,12 +417,9 @@ public class MaintenanceService : IMaintenanceService
 
     // Find a maintenance request by its ID
     private async Task<MaintenanceRequest?> FindRequestAsync(
-        Guid requestId)
+        int requestId)
     {
-        if (requestId == Guid.Empty)
-        {
-            throw new ArgumentException("Request ID is required.");
-        }
+        ValidateRequestId(requestId);
 
         return await _context.MaintenanceRequests
             .AsNoTracking()
@@ -426,18 +429,16 @@ public class MaintenanceService : IMaintenanceService
 
     // Retrieve maintenance history in chronological order
     private async Task<List<MaintenanceUpdateResponseDto>>
-        GetHistoryAsync(Guid requestId)
+        GetHistoryAsync(int requestId)
     {
-        if (requestId == Guid.Empty)
-        {
-            throw new ArgumentException("Request ID is required.");
-        }
+        ValidateRequestId(requestId);
 
         var updates = await _context.MaintenanceUpdates
             .AsNoTracking()
             .Where(update =>
                 update.MaintenanceRequestId == requestId)
             .OrderBy(update => update.CreatedAt)
+            .ThenBy(update => update.Id)
             .ToListAsync();
 
         return updates.Select(MapToUpdateResponseDto).ToList();
@@ -446,7 +447,7 @@ public class MaintenanceService : IMaintenanceService
     // Update request status and save a new history record
     private async Task<MaintenanceRequestResponseDto>
         SaveStatusUpdateAsync(
-            Guid requestId,
+            int requestId,
             string ownerId,
             UpdateMaintenanceStatusDto dto)
     {

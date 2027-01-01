@@ -1,4 +1,3 @@
-
 using BoardMate.Api.Modules.Module2.Dtos;
 using BoardMate.Api.Modules.Module2.Services;
 using Xunit;
@@ -14,7 +13,7 @@ public class PropertySearchFilterTests
         {
             new()
             {
-                Id = "A",
+                Id = 1,
                 Title = "Green Residence",
                 University = "University of Moratuwa",
                 Location = "Katubedda",
@@ -31,7 +30,7 @@ public class PropertySearchFilterTests
             },
             new()
             {
-                Id = "B",
+                Id = 2,
                 Title = "City Residence",
                 University = "University of Colombo",
                 Location = "Bambalapitiya",
@@ -48,7 +47,7 @@ public class PropertySearchFilterTests
             },
             new()
             {
-                Id = "C",
+                Id = 3,
                 Title = "Lake Residence",
                 University = "University of Moratuwa",
                 Location = "Rawathawatta",
@@ -90,7 +89,7 @@ public class PropertySearchFilterTests
             CreateProperties(), request);
 
         Assert.Equal(
-            new[] { "A", "C" },
+            new[] { 1, 3 },
             result.Select(property => property.Id));
     }
 
@@ -105,7 +104,7 @@ public class PropertySearchFilterTests
         var result = PropertySearchFilter.ApplyFilters(
             CreateProperties(), request);
 
-        Assert.Equal("A", Assert.Single(result).Id);
+        Assert.Equal(1, Assert.Single(result).Id);
     }
 
     [Fact]
@@ -121,7 +120,7 @@ public class PropertySearchFilterTests
             CreateProperties(), request);
 
         Assert.Equal(
-            new[] { "A", "C" },
+            new[] { 1, 3 },
             result.Select(property => property.Id));
     }
 
@@ -137,7 +136,7 @@ public class PropertySearchFilterTests
             CreateProperties(), request);
 
         Assert.Equal(
-            new[] { "A", "C" },
+            new[] { 1, 3 },
             result.Select(property => property.Id));
     }
 
@@ -153,7 +152,7 @@ public class PropertySearchFilterTests
             CreateProperties(), request);
 
         Assert.Equal(
-            new[] { "A", "C" },
+            new[] { 1, 3 },
             result.Select(property => property.Id));
     }
 
@@ -169,7 +168,7 @@ public class PropertySearchFilterTests
             CreateProperties(), request);
 
         Assert.Equal(
-            new[] { "A", "C" },
+            new[] { 1, 3 },
             result.Select(property => property.Id));
     }
 
@@ -185,7 +184,7 @@ public class PropertySearchFilterTests
             CreateProperties(), request);
 
         Assert.Equal(
-            new[] { "A", "C" },
+            new[] { 1, 3 },
             result.Select(property => property.Id));
     }
 
@@ -201,7 +200,7 @@ public class PropertySearchFilterTests
             CreateProperties(), request);
 
         Assert.Equal(
-            new[] { "A", "C" },
+            new[] { 1, 3 },
             result.Select(property => property.Id));
     }
 
@@ -216,7 +215,7 @@ public class PropertySearchFilterTests
         var result = PropertySearchFilter.ApplyFilters(
             CreateProperties(), request);
 
-        Assert.Equal("A", Assert.Single(result).Id);
+        Assert.Equal(1, Assert.Single(result).Id);
     }
 
     [Fact]
@@ -235,7 +234,7 @@ public class PropertySearchFilterTests
         var result = PropertySearchFilter.ApplyFilters(
             CreateProperties(), request);
 
-        Assert.Equal("A", Assert.Single(result).Id);
+        Assert.Equal(1, Assert.Single(result).Id);
     }
 
     [Fact]
@@ -266,24 +265,26 @@ public class PropertySearchFilterTests
         var result = PropertySearchFilter.ApplyFilters(
             properties, request);
 
-        Assert.Equal("C", Assert.Single(result).Id);
+        Assert.Equal(3, Assert.Single(result).Id);
     }
 
     [Theory]
-    [InlineData("priceLow", "A,C,B")]
-    [InlineData("priceHigh", "B,C,A")]
-    [InlineData("distance", "A,C,B")]
-    [InlineData("rating", "B,A,C")]
-    [InlineData("recommended", "B,A,C")]
+    [InlineData("priceLow", 1, 3, 2)]
+    [InlineData("priceHigh", 2, 3, 1)]
+    [InlineData("distance", 1, 3, 2)]
+    [InlineData("rating", 2, 1, 3)]
+    [InlineData("recommended", 2, 1, 3)]
     public void ApplySorting_ReturnsCorrectOrder(
         string sortBy,
-        string expectedOrder)
+        int firstId,
+        int secondId,
+        int thirdId)
     {
         var result = PropertySearchFilter.ApplySorting(
             CreateProperties(), sortBy);
 
         Assert.Equal(
-            expectedOrder.Split(','),
+            new[] { firstId, secondId, thirdId },
             result.Select(property => property.Id));
     }
 
@@ -301,7 +302,7 @@ public class PropertySearchFilterTests
         var result = PropertySearchFilter.ApplySorting(
             properties, "distance");
 
-        Assert.Equal("A", result.Last().Id);
+        Assert.Equal(1, result.Last().Id);
     }
 
     [Theory]
@@ -319,7 +320,7 @@ public class PropertySearchFilterTests
         var result = PropertySearchFilter.ApplySorting(
             properties, "rating");
 
-        Assert.Equal("A", result.Last().Id);
+        Assert.Equal(1, result.Last().Id);
     }
 
     [Fact]
@@ -331,7 +332,7 @@ public class PropertySearchFilterTests
         var result = PropertySearchFilter.ApplySorting(
             properties, "recommended");
 
-        Assert.Equal("A", result.Last().Id);
+        Assert.Equal(1, result.Last().Id);
     }
 
     [Fact]
@@ -350,7 +351,30 @@ public class PropertySearchFilterTests
             properties, "priceLow");
 
         Assert.Equal(
-            new[] { "A", "B", "C" },
+            new[] { 1, 2, 3 },
+            result.Select(property => property.Id));
+    }
+
+    // Verify numeric ordering instead of string ordering
+    [Fact]
+    public void ApplySorting_EqualValues_UsesNumericIdOrder()
+    {
+        var properties = CreateProperties();
+
+        properties[0].Id = 10;
+        properties[1].Id = 2;
+        properties[2].Id = 1;
+
+        foreach (var property in properties)
+        {
+            property.Rent = 15000;
+        }
+
+        var result = PropertySearchFilter.ApplySorting(
+            properties, "priceLow");
+
+        Assert.Equal(
+            new[] { 1, 2, 10 },
             result.Select(property => property.Id));
     }
 

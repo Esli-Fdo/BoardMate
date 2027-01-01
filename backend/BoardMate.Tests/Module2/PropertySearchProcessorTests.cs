@@ -1,4 +1,3 @@
-
 using BoardMate.Api.Modules.Module2.Dtos;
 using BoardMate.Api.Modules.Module2.Services;
 using Xunit;
@@ -12,7 +11,7 @@ public class PropertySearchProcessorTests
         return Enumerable.Range(1, 25)
             .Select(number => new PropertySearchResponseDto
             {
-                Id = $"P{number:D2}",
+                Id = number,
                 Title = $"Property {number}",
                 University = "University of Moratuwa",
                 Rent = number * 1000,
@@ -41,8 +40,8 @@ public class PropertySearchProcessorTests
         Assert.Equal(10, result.Items.Count);
         Assert.Equal(25, result.TotalCount);
         Assert.Equal(3, result.TotalPages);
-        Assert.Equal("P01", result.Items.First().Id);
-        Assert.Equal("P10", result.Items.Last().Id);
+        Assert.Equal(1, result.Items.First().Id);
+        Assert.Equal(10, result.Items.Last().Id);
         Assert.False(result.HasPreviousPage);
         Assert.True(result.HasNextPage);
     }
@@ -61,8 +60,8 @@ public class PropertySearchProcessorTests
             CreateProperties(), request);
 
         Assert.Equal(10, result.Items.Count);
-        Assert.Equal("P11", result.Items.First().Id);
-        Assert.Equal("P20", result.Items.Last().Id);
+        Assert.Equal(11, result.Items.First().Id);
+        Assert.Equal(20, result.Items.Last().Id);
         Assert.True(result.HasPreviousPage);
         Assert.True(result.HasNextPage);
     }
@@ -81,8 +80,8 @@ public class PropertySearchProcessorTests
             CreateProperties(), request);
 
         Assert.Equal(5, result.Items.Count);
-        Assert.Equal("P21", result.Items.First().Id);
-        Assert.Equal("P25", result.Items.Last().Id);
+        Assert.Equal(21, result.Items.First().Id);
+        Assert.Equal(25, result.Items.Last().Id);
         Assert.True(result.HasPreviousPage);
         Assert.False(result.HasNextPage);
     }
@@ -125,7 +124,7 @@ public class PropertySearchProcessorTests
         Assert.Equal(3, result.Items.Count);
 
         Assert.Equal(
-            new[] { "P11", "P12", "P13" },
+            new[] { 11, 12, 13 },
             result.Items.Select(property => property.Id));
     }
 
@@ -143,7 +142,7 @@ public class PropertySearchProcessorTests
             CreateProperties(), request);
 
         Assert.Equal(
-            new[] { "P25", "P24", "P23" },
+            new[] { 25, 24, 23 },
             result.Items.Select(property => property.Id));
     }
 
@@ -183,7 +182,7 @@ public class PropertySearchProcessorTests
         var result = PropertySearchProcessor.ProcessSearch(
             CreateProperties(), request, preferences);
 
-        Assert.Equal("P15", result.Items.First().Id);
+        Assert.Equal(15, result.Items.First().Id);
         Assert.Equal(25, result.TotalCount);
     }
 
@@ -205,7 +204,7 @@ public class PropertySearchProcessorTests
         var result = PropertySearchProcessor.ProcessSearch(
             CreateProperties(), request, preferences);
 
-        Assert.Equal("P01", result.Items.First().Id);
+        Assert.Equal(1, result.Items.First().Id);
     }
 
     [Fact]
@@ -220,7 +219,7 @@ public class PropertySearchProcessorTests
         var result = PropertySearchProcessor.ProcessSearch(
             CreateProperties(), request);
 
-        Assert.Equal("P01", result.Items.First().Id);
+        Assert.Equal(1, result.Items.First().Id);
     }
 
     [Fact]

@@ -3,7 +3,7 @@ namespace BoardMate.Api.Modules.Module2.Dtos;
 public class PropertyDetailsResponseDto
 {
     // Basic property information
-    public Guid Id { get; set; }
+    public int Id { get; set; }
 
     public string Title { get; set; } = string.Empty;
 
