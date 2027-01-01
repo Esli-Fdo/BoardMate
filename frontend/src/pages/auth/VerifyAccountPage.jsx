@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Lock, ArrowRight, ArrowLeft } from 'lucide-react'
 import Button from '../../components/common/Button'
+import { resendOtp, verifyOtp } from '../../services/authService'
 
 function VerifyAccountPage() {
   const location = useLocation()
@@ -12,26 +13,51 @@ function VerifyAccountPage() {
   const inputRefs = useRef([])
 
   // Resend timer (initialized to 42s as in the Figma design)
-  const [countdown, setCountdown] = useState(42)
-  const canResend = countdown === 0
+  const [now, setNow] = useState(() => Date.now())
   const [error, setError] = useState(null)
   const [statusMessage, setStatusMessage] = useState(null)
   const [isVerifying, setIsVerifying] = useState(false)
+  const [isResending, setIsResending] = useState(false)
 
   // Registration data passed via router state if available
-  const userEmail = location.state?.email || 'you@example.com'
-  const rawPhone = location.state?.phone || '77 123 4567'
-  const maskedPhone = rawPhone.length > 3 ? `+94 •••••${rawPhone.slice(-3)}` : '+94 •••••567'
+  // Registration details returned by the backend
+  const [verification, setVerification] = useState(
+    () => location.state ?? null
+  )
 
+  const verificationId = verification?.verificationId
+
+  const userEmail = verification?.maskedEmail || 'Not available'
+
+  const maskedPhone =
+    verification?.maskedPhoneNumber || 'Not available'
+  const resendTime = Date.parse(
+    verification?.resendAvailableAt || ''
+  )
+
+  const countdown = Number.isFinite(resendTime)
+    ? Math.max(0, Math.ceil((resendTime - now) / 1000))
+    : 0
+
+  const canResend =
+    !!verificationId &&
+    Number.isFinite(resendTime) &&
+    countdown === 0
+  const expiryTime = Date.parse(
+    verification?.expiresAt || ''
+  )
+
+  const isExpired =
+    !Number.isFinite(expiryTime) ||
+    expiryTime <= now
   // Countdown timer effect
   useEffect(() => {
-    if (countdown > 0) {
-      const timer = setInterval(() => {
-        setCountdown((prev) => prev - 1)
-      }, 1000)
-      return () => clearInterval(timer)
-    }
-  }, [countdown])
+    const timer = setInterval(() => {
+      setNow(Date.now())
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [])
 
   // Focus the first input on page load
   useEffect(() => {
@@ -94,38 +120,138 @@ function VerifyAccountPage() {
     }
   }
 
-  const handleResend = () => {
-    if (!canResend) return
-    setCountdown(45)
-    setOtp(['', '', '', '', '', ''])
-    inputRefs.current[0]?.focus()
-    setStatusMessage({
-      type: 'info',
-      text: 'A new 6-digit code has been requested. (Backend service integration required for actual delivery).',
-    })
+  const handleResend = async () => {
+    if (!canResend || isResending || isVerifying) {
+      return
+    }
+
+    setError(null)
+    setStatusMessage(null)
+    setIsResending(true)
+
+    try {
+      const result = await resendOtp({
+        verificationId,
+      })
+
+      if (!result.verificationId) {
+        throw new Error('Verification details are missing.')
+      }
+
+      // Save the new verification information
+      setVerification((previous) => ({
+        ...previous,
+        ...result,
+      }))
+
+      // Update the countdown immediately
+      setNow(Date.now())
+
+      // Clear previous OTP digits
+      setOtp(['', '', '', '', '', ''])
+
+      inputRefs.current[0]?.focus()
+
+      setStatusMessage({
+        type: 'success',
+        text: 'A new verification code has been requested.',
+      })
+    } catch (error) {
+      setError(error.message || 'Unable to resend OTP.')
+    } finally {
+      setIsResending(false)
+    }
   }
 
-  const handleVerify = (e) => {
+  const handleVerify = async (e) => {
     e.preventDefault()
+
+    if (isVerifying || isResending) {
+      return
+    }
+
     setError(null)
     setStatusMessage(null)
 
+    // Check whether a verification request exists
+    if (!verificationId) {
+      setError('Please register your account first.')
+      return
+    }
+
+    // Check that all six digits are entered
     const fullCode = otp.join('')
-    if (fullCode.length < 6) {
+
+    if (!/^[0-9]{6}$/.test(fullCode)) {
       setError('Please enter all 6 digits of the verification code.')
+      return
+    }
+
+    // Check whether the OTP has expired
+    const expiryTime = Date.parse(
+      verification?.expiresAt || ''
+    )
+
+    if (!Number.isFinite(expiryTime) || expiryTime <= Date.now()) {
+      setError('Your OTP has expired. Please request a new code.')
       return
     }
 
     setIsVerifying(true)
 
-    // Frontend validation & demo flow
-    setTimeout(() => {
-      setIsVerifying(false)
-      setStatusMessage({
-        type: 'success',
-        text: `Code "${fullCode}" validated locally! (Backend authentication endpoint pending).`,
+    try {
+      // Send the OTP to the backend
+      const result = await verifyOtp({
+        verificationId: verificationId,
+        code: fullCode,
       })
-    }, 600)
+
+      if (!result.userId || !result.accessToken) {
+        throw new Error('Authentication details are missing.')
+      }
+
+      // Clear the OTP after successful verification
+      setOtp(['', '', '', '', '', ''])
+
+      // Temporary navigation until authentication context is ready
+      navigate('/login', {
+        replace: true,
+        state: {
+          accountVerified: true,
+        },
+      })
+    } catch (error) {
+      setError(error.message || 'Unable to verify your account.')
+    } finally {
+      setIsVerifying(false)
+    }
+  }
+  if (
+    !verificationId ||
+    !Number.isFinite(resendTime) ||
+    !Number.isFinite(Date.parse(verification?.expiresAt || ''))
+  ) {
+    return (
+      <div className="flex flex-col justify-center text-center">
+        <h1 className="text-2xl font-bold text-ink">
+          Verification unavailable
+        </h1>
+
+        <p className="mt-3 text-sm text-muted">
+          Please register your account before verifying it.
+        </p>
+
+        <Button
+          as={Link}
+          to="/signup"
+          fullWidth
+          size="lg"
+          className="mt-6"
+        >
+          Back to Sign Up
+        </Button>
+      </div>
+    )
   }
 
   return (
@@ -192,16 +318,20 @@ function VerifyAccountPage() {
               onChange={(e) => handleChange(index, e.target.value)}
               onKeyDown={(e) => handleKeyDown(index, e)}
               onPaste={handlePaste}
-              className={`h-13 w-11 rounded-xl border bg-white text-center text-lg font-bold text-ink placeholder:font-normal placeholder:text-muted/40 transition-all focus:outline-none focus:ring-2 sm:h-14 sm:w-12 ${
-                error
-                  ? 'border-danger focus:ring-danger/30'
-                  : 'border-line focus:border-primary focus:ring-primary/20'
-              }`}
+              className={`h-13 w-11 rounded-xl border bg-white text-center text-lg font-bold text-ink placeholder:font-normal placeholder:text-muted/40 transition-all focus:outline-none focus:ring-2 sm:h-14 sm:w-12 ${error
+                ? 'border-danger focus:ring-danger/30'
+                : 'border-line focus:border-primary focus:ring-primary/20'
+                }`}
             />
           ))}
         </div>
 
         {error && <p className="mt-3 text-center text-xs text-danger">{error}</p>}
+        {isExpired && (
+          <p className="mt-3 text-center text-xs text-danger">
+            Your OTP has expired. Please request a new code.
+          </p>
+        )}
 
         {/* Resend Code Section */}
         <div className="mt-5 text-center text-xs">
@@ -210,7 +340,8 @@ function VerifyAccountPage() {
               <>
                 Resend code in{' '}
                 <span className="font-bold">
-                  00:{countdown < 10 ? `0${countdown}` : countdown}
+                  {String(Math.floor(countdown / 60)).padStart(2, '0')}:
+                  {String(countdown % 60).padStart(2, '0')}
                 </span>
               </>
             ) : (
@@ -223,14 +354,13 @@ function VerifyAccountPage() {
             <button
               type="button"
               onClick={handleResend}
-              disabled={!canResend}
-              className={`font-semibold transition-colors ${
-                canResend
-                  ? 'cursor-pointer text-primary hover:underline'
-                  : 'cursor-not-allowed text-muted/60'
-              }`}
+              disabled={!canResend || isResending || isVerifying}
+              className={`font-semibold transition-colors ${canResend
+                ? 'cursor-pointer text-primary hover:underline'
+                : 'cursor-not-allowed text-muted/60'
+                }`}
             >
-              Resend Code
+              {isResending ? 'Resending...' : 'Resend Code'}
             </button>
           </p>
         </div>
@@ -241,7 +371,7 @@ function VerifyAccountPage() {
           fullWidth
           size="lg"
           rightIcon={ArrowRight}
-          disabled={isVerifying}
+          disabled={isVerifying || isResending || isExpired}
           className="mt-6"
         >
           {isVerifying ? 'Verifying...' : 'Verify & Continue'}

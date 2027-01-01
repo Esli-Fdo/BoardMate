@@ -64,6 +64,7 @@ public class OtpService : IOtpService
         ApplicationUser user;
         OtpVerification verification;
         string code;
+        DateTime resendAvailableAt;
 
         await using (var transaction =
             await _db.Database.BeginTransactionAsync())
@@ -108,11 +109,14 @@ public class OtpService : IOtpService
                     "Please wait before requesting another OTP.");
             }
 
-            var requestCount = await history
-                .CountAsync(v => v.CreatedAt >= windowStart);
+            var recentRequests = await history
+    .Where(v => v.CreatedAt >= windowStart)
+    .OrderBy(v => v.CreatedAt)
+    .Select(v => v.CreatedAt)
+    .ToListAsync();
 
-            if (requestCount >=
-                OtpConstants.MaxRequestsPerWindow)
+           if (recentRequests.Count >=
+                       OtpConstants.MaxRequestsPerWindow)
             {
                 throw new ArgumentException(
                     "Too many OTP requests. Try again later.");
@@ -155,7 +159,24 @@ public class OtpService : IOtpService
 
             verification.CodeHash = HashCode(
                 verification.Id, code);
+            resendAvailableAt = verification.CreatedAt.AddSeconds(
+    OtpConstants.ResendCooldownSeconds);
 
+if (recentRequests.Count + 1 >=
+    OtpConstants.MaxRequestsPerWindow)
+{
+    var oldestRequest = recentRequests.Count > 0
+        ? recentRequests[0]
+        : verification.CreatedAt;
+
+    var rateLimitEnd = oldestRequest.AddMinutes(
+        OtpConstants.RateLimitWindowMinutes).AddSeconds(1);
+
+    if (rateLimitEnd > resendAvailableAt)
+    {
+        resendAvailableAt = rateLimitEnd;
+    }
+}
             _db.OtpVerifications.Add(verification);
 
             await _db.SaveChangesAsync();
@@ -180,9 +201,7 @@ public class OtpService : IOtpService
 
             ExpiresAt = verification.ExpiresAt,
 
-            ResendAvailableAt =
-                verification.CreatedAt.AddSeconds(
-                    OtpConstants.ResendCooldownSeconds)
+            ResendAvailableAt = resendAvailableAt
         };
     }
 

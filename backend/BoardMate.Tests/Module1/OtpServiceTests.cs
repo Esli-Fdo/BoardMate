@@ -385,6 +385,80 @@ public class OtpServiceTests : IAsyncLifetime
     }
 
     // This delivery service exists only for testing.
+    [Fact]
+public async Task ResendLimit_ShouldRejectSecondResend()
+{
+    var user = await CreateUserAsync();
+
+    // Generate the initial OTP.
+
+    var first = await _service.CreateAndSendAsync(user);
+
+    var original = await _db.OtpVerifications
+        .SingleAsync(v =>
+            v.Id == first.VerificationId);
+
+    // Simulate the first cooldown passing.
+
+    original.CreatedAt =
+        DateTime.UtcNow.AddMinutes(-2);
+
+    await _db.SaveChangesAsync();
+
+    // Allow the first resend.
+
+    var second = await _service.ResendAsync(
+        new ResendOtpDto
+        {
+            VerificationId = first.VerificationId
+        });
+
+    Assert.NotEqual(
+        first.VerificationId,
+        second.VerificationId);
+
+    // The next resend must wait until the limit expires.
+
+    Assert.True(
+        second.ResendAvailableAt >=
+        original.CreatedAt.AddMinutes(
+            OtpConstants.RateLimitWindowMinutes));
+
+    var replacement = await _db.OtpVerifications
+        .SingleAsync(v =>
+            v.Id == second.VerificationId);
+
+    // Simulate the second cooldown passing.
+
+    replacement.CreatedAt =
+        DateTime.UtcNow.AddSeconds(-61);
+
+    replacement.ExpiresAt =
+        replacement.CreatedAt.AddMinutes(
+            OtpConstants.ExpiryMinutes);
+
+    await _db.SaveChangesAsync();
+
+    // Reject the second resend.
+
+    var exception = await Assert.ThrowsAsync<ArgumentException>(
+        () => _service.ResendAsync(
+            new ResendOtpDto
+            {
+                VerificationId = second.VerificationId
+            }));
+
+    Assert.Contains(
+        "Too many OTP requests",
+        exception.Message);
+
+    // Only two OTP records should exist.
+
+    var count = await _db.OtpVerifications
+        .CountAsync(v => v.UserId == user.Id);
+
+    Assert.Equal(2, count);
+}
 
     private class FakeOtpDeliveryService
         : IOtpDeliveryService

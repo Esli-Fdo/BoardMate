@@ -45,22 +45,28 @@ function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const validate = () => {
-    const errs = {}
-    if (!email.trim()) {
-      errs.email = 'Email address is required'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errs.email = 'Please enter a valid email address'
-    }
+  const errs = {}
 
-    if (!password) {
-      errs.password = 'Password is required'
-    } else if (password.length < 6) {
-      errs.password = 'Password must be at least 6 characters'
-    }
-
-    setErrors(errs)
-    return Object.keys(errs).length === 0
+  // Email validation
+  if (!email.trim()) {
+    errs.email = 'Email address is required'
+  } else if (
+    email.trim().length > 256 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  ) {
+    errs.email = 'Please enter a valid email address'
   }
+
+  // Password validation
+  if (!password) {
+    errs.password = 'Password is required'
+  } else if (password.length > 128) {
+    errs.password = 'Password is too long'
+  }
+
+  setErrors(errs)
+  return Object.keys(errs).length === 0
+}
 
   const handleSubmit = (e) => {
     e.preventDefault()

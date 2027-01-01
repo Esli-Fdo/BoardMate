@@ -13,7 +13,7 @@ public static class OtpConstants
 
     public const int RateLimitWindowMinutes = 15;
 
-    public const int MaxRequestsPerWindow = 3;
+    public const int MaxRequestsPerWindow = 2;
 
     public const int MaxFailedAttemptsPerWindow = 5;
 }

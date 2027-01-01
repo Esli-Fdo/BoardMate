@@ -31,7 +31,7 @@ async function postAuth(endpoint, payload) {
         error.response?.data?.title ||
         'Unable to connect to the server. Please try again.'
 
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
 
     throw error
