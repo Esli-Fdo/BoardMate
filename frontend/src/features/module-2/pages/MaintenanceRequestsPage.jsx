@@ -6,750 +6,1670 @@ import {
   ClipboardList,
   Clock,
   CheckCircle2,
-  Shield,
-  Phone,
   X,
   Upload,
   Building2,
 } from 'lucide-react'
 
-const INITIAL_REQUESTS = [
+import { createMaintenanceService } from '../services/maintenanceService'
+
+// These values match the backend C# enums.
+const CATEGORIES = [
+  'Plumbing',
+  'Electrical',
+  'Air Conditioning',
+  'Furniture',
+  'Internet / Wi-Fi',
+  'Cleaning',
+  'Other',
+]
+
+const PRIORITIES = [
+  'Low',
+  'Medium',
+  'High',
+  'Emergency',
+]
+
+const STATUSES = [
+  'Open',
+  'In Progress',
+  'Resolved',
+]
+
+// Validation rules
+const MAX_TITLE_LENGTH = 150
+const MAX_DESCRIPTION_LENGTH = 2000
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024
+
+const ALLOWED_PHOTO_TYPES = [
+  'image/jpeg',
+  'image/png',
+]
+
+// Initial form values
+const EMPTY_FORM = {
+  stay: '',
+  title: '',
+  description: '',
+  category: '0',
+  priority: '1',
+  photo: null,
+}
+
+// Development preview data.
+// These records are used only during development
+// when authentication has not been connected.
+const PREVIEW_STAYS = [
   {
-    id: 'req-1',
-    date: '12 Apr 2025',
-    time: '10:30 AM',
+    propertyId: 'preview-property-1',
+    roomId: 'preview-room-1',
+    propertyName: 'Green View Residence',
+    unit: 'Studio #2B',
+  },
+]
+
+const PREVIEW_REQUESTS = [
+  {
+    id: 'preview-1',
+    propertyId: 'preview-property-1',
+    roomId: 'preview-room-1',
     title: 'Leaking tap in bathroom',
-    description: 'Water dripping under washbasin unit, causing dampness on bathroom floor.',
-    propertyName: 'Green View Residence',
-    unit: 'Studio #2B',
-    category: 'Plumbing',
-    priority: 'Medium',
-    status: 'Open',
-    imageUrl:
-      'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=600&q=80',
+    description:
+      'Water dripping under the washbasin and causing dampness on the bathroom floor.',
+    category: 0,
+    priority: 1,
+    status: 0,
+    createdAt: '2025-04-12T10:30:00+05:30',
+    resolvedAt: null,
+    imagePath: null,
     updates: [
-      { time: '12 Apr 10:30 AM', text: 'Request submitted by student Piyu Hansi' },
-      { time: '12 Apr 11:15 AM', text: 'Landlord acknowledged. Plumber scheduled for inspection.' },
+      {
+        id: 'update-1',
+        status: 0,
+        message: 'Maintenance request submitted.',
+        createdAt: '2025-04-12T10:30:00+05:30',
+      },
     ],
   },
   {
-    id: 'req-2',
-    date: '10 Apr 2025',
-    time: '02:15 PM',
+    id: 'preview-2',
+    propertyId: 'preview-property-1',
+    roomId: 'preview-room-1',
     title: 'AC cooling not functioning',
-    description: 'Compressor does not turn on in room, fan blows warm air only.',
-    propertyName: 'Green View Residence',
-    unit: 'Studio #2B',
-    category: 'Air Conditioning',
-    priority: 'High',
-    status: 'In Progress',
-    imageUrl:
-      'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80',
+    description:
+      'The air conditioner is blowing warm air.',
+    category: 2,
+    priority: 2,
+    status: 1,
+    createdAt: '2025-04-10T14:15:00+05:30',
+    resolvedAt: null,
+    imagePath: null,
     updates: [
-      { time: '10 Apr 02:15 PM', text: 'Request submitted by student' },
-      { time: '10 Apr 04:00 PM', text: 'Technician dispatched for refrigerant level check.' },
+      {
+        id: 'update-2',
+        status: 0,
+        message: 'Maintenance request submitted.',
+        createdAt: '2025-04-10T14:15:00+05:30',
+      },
+      {
+        id: 'update-3',
+        status: 1,
+        message: 'Technician scheduled for inspection.',
+        createdAt: '2025-04-10T16:00:00+05:30',
+      },
     ],
   },
   {
-    id: 'req-3',
-    date: '28 Mar 2025',
-    time: '09:00 AM',
+    id: 'preview-3',
+    propertyId: 'preview-property-1',
+    roomId: 'preview-room-1',
     title: 'Study desk chair wheel replacement',
-    description: 'Right caster wheel broken on ergonomic study chair.',
-    propertyName: 'Green View Residence',
-    unit: 'Studio #2B',
-    category: 'Furniture',
-    priority: 'Low',
-    status: 'Resolved',
-    imageUrl:
-      'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=600&q=80',
+    description:
+      'The rear wheel of the study chair is broken.',
+    category: 3,
+    priority: 0,
+    status: 2,
+    createdAt: '2025-03-28T09:00:00+05:30',
+    resolvedAt: '2025-03-29T11:30:00+05:30',
+    imagePath: null,
     updates: [
-      { time: '28 Mar 09:00 AM', text: 'Request submitted by student' },
-      { time: '29 Mar 11:30 AM', text: 'Caretaker installed new caster wheel assembly. Issue resolved.' },
-    ],
-  },
-  {
-    id: 'req-4',
-    date: '15 Mar 2025',
-    time: '04:45 PM',
-    title: 'Balcony light bulb replacement',
-    description: 'Flickering exterior LED bulb on private balcony.',
-    propertyName: 'Green View Residence',
-    unit: 'Studio #2B',
-    category: 'Electrical',
-    priority: 'Low',
-    status: 'Resolved',
-    imageUrl: null,
-    updates: [
-      { time: '15 Mar 04:45 PM', text: 'Request submitted' },
-      { time: '16 Mar 10:00 AM', text: 'New 12W LED bulb replaced by landlord.' },
+      {
+        id: 'update-4',
+        status: 0,
+        message: 'Maintenance request submitted.',
+        createdAt: '2025-03-28T09:00:00+05:30',
+      },
+      {
+        id: 'update-5',
+        status: 1,
+        message: 'Replacement wheel ordered.',
+        createdAt: '2025-03-28T12:00:00+05:30',
+      },
+      {
+        id: 'update-6',
+        status: 2,
+        message: 'Chair wheel replaced successfully.',
+        createdAt: '2025-03-29T11:30:00+05:30',
+      },
     ],
   },
 ]
 
-function MaintenanceRequestsPage() {
-  const [requests, setRequests] = useState(() => {
-    try {
-      const stored = localStorage.getItem('boardmate_maintenance_requests')
-      if (stored) return JSON.parse(stored)
-    } catch {
-      // fallback
-    }
-    return INITIAL_REQUESTS
+// Convert backend enum values into readable text.
+function getEnumLabel(labels, value) {
+  if (value === null || value === undefined) {
+    return 'Unknown'
+  }
+
+  if (labels[value] !== undefined) {
+    return labels[value]
+  }
+
+  const normalize = (text) =>
+    String(text)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+
+  return (
+    labels.find(
+      (label) => normalize(label) === normalize(value)
+    ) ?? 'Unknown'
+  )
+}
+
+// Format the date for the user.
+function formatDate(value) {
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Unknown date'
+  }
+
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
   })
+}
 
-  const [activeFilter, setActiveFilter] = useState('All') // 'All' | 'Open' | 'In Progress' | 'Resolved'
-  const [selectedRequest, setSelectedRequest] = useState(null)
-  const [createModalOpen, setCreateModalOpen] = useState(false)
-  const [toastMessage, setToastMessage] = useState(null)
+// Format the time for the user.
+function formatTime(value) {
+  const date = new Date(value)
 
-  // New ticket form
-  const [formData, setFormData] = useState({
-    title: '',
-    category: 'Plumbing',
-    priority: 'Medium',
-    propertyName: 'Green View Residence',
-    unit: 'Studio #2B',
-    description: '',
-    imagePreview: null,
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+
+  return date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
   })
+}
 
-  // Save to localStorage whenever requests change
+// Read the standard BoardMate API response.
+function readApiResponse(response) {
+  if (!response?.success || response.data == null) {
+    throw new Error('Invalid API response.')
+  }
+
+  return response.data
+}
+
+// Convert API errors into user-friendly messages.
+function getErrorMessage(error, fallbackMessage) {
+  const status = error.response?.status
+
+  switch (status) {
+    case 400:
+      return 'Please check your request details and photo.'
+
+    case 401:
+      return 'Your session has expired. Please sign in again.'
+
+    case 403:
+      return 'You do not have permission for this request.'
+
+    case 404:
+      return 'The requested information was not found.'
+
+    case 413:
+      return 'The uploaded photo is too large.'
+
+    default:
+      return fallbackMessage
+  }
+}
+
+// Create a unique value for a property and room.
+function getStayKey(stay) {
+  return `${stay.propertyId}:${stay.roomId ?? ''}`
+}
+
+// Display uploaded photos and release unused preview URLs.
+function MaintenancePhoto({ file }) {
+  const [photoUrl, setPhotoUrl] = useState('')
+
   useEffect(() => {
-    try {
-      localStorage.setItem('boardmate_maintenance_requests', JSON.stringify(requests))
-    } catch {
-      // ignore
+    if (!file) return
+
+    const url = URL.createObjectURL(file)
+
+    setPhotoUrl(url)
+
+    return () => {
+      URL.revokeObjectURL(url)
     }
-  }, [requests])
+  }, [file])
 
-  const triggerToast = (msg) => {
-    setToastMessage(msg)
-    setTimeout(() => setToastMessage(null), 3500)
-  }
+  if (!photoUrl) return null
 
-  // Filtered requests
-  const filteredRequests = useMemo(() => {
-    if (activeFilter === 'All') return requests
-    if (activeFilter === 'Open') return requests.filter((r) => r.status === 'Open')
-    if (activeFilter === 'In Progress') return requests.filter((r) => r.status === 'In Progress')
-    if (activeFilter === 'Resolved') return requests.filter((r) => r.status === 'Resolved')
-    return requests
-  }, [requests, activeFilter])
+  return (
+    <img
+      src={photoUrl}
+      alt="Maintenance issue"
+      className="max-h-56 max-w-full rounded-xl border border-line object-contain"
+    />
+  )
+}
 
-  // Stat counts
-  const stats = useMemo(() => {
-    const active = requests.filter((r) => r.status === 'Open' || r.status === 'In Progress').length
-    const resolved = requests.filter((r) => r.status === 'Resolved').length
-    return { active, resolved }
-  }, [requests])
+// Reusable summary card component.
+function SummaryCard({
+  title,
+  value,
+  subtitle,
+  icon,
+  iconStyle,
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-2xl border border-line bg-white p-5 shadow-card">
+      <div>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
+          {title}
+        </span>
 
-  // Handle photo upload
-  const handlePhotoUpload = (e) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setFormData((prev) => ({ ...prev, imagePreview: reader.result }))
-      }
-      reader.readAsDataURL(file)
-    }
-  }
-
-  // Handle submission
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!formData.title.trim() || !formData.description.trim()) {
-      triggerToast('Please provide an issue title and description.')
-      return
-    }
-
-    const now = new Date()
-    const newReq = {
-      id: `req-${Date.now()}`,
-      date: now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-      time: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-      title: formData.title.trim(),
-      description: formData.description.trim(),
-      propertyName: formData.propertyName,
-      unit: formData.unit,
-      category: formData.category,
-      priority: formData.priority,
-      status: 'Open',
-      imageUrl: formData.imagePreview,
-      updates: [
-        {
-          time: `${now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`,
-          text: 'Request logged and sent to landlord & caretaker.',
-        },
-      ],
-    }
-
-    setRequests([newReq, ...requests])
-    setCreateModalOpen(false)
-    setFormData({
-      title: '',
-      category: 'Plumbing',
-      priority: 'Medium',
-      propertyName: 'Green View Residence',
-      unit: 'Studio #2B',
-      description: '',
-      imagePreview: null,
-    })
-    triggerToast('Maintenance ticket created and submitted to landlord!')
-  }
-
-  // Change request status (for interactive prototype demonstration)
-  const handleUpdateStatus = (reqId, newStatus) => {
-    const updated = requests.map((r) => {
-      if (r.id === reqId) {
-        return {
-          ...r,
-          status: newStatus,
-          updates: [
-            ...r.updates,
-            { time: 'Just now', text: `Status updated to ${newStatus}` },
-          ],
-        }
-      }
-      return r
-    })
-    setRequests(updated)
-    if (selectedRequest && selectedRequest.id === reqId) {
-      setSelectedRequest({
-        ...selectedRequest,
-        status: newStatus,
-      })
-    }
-    triggerToast(`Request status updated to ${newStatus}`)
-  }
-
-  // Priority badge styling
-  const renderPriorityBadge = (priority) => {
-    switch (priority) {
-      case 'High':
-      case 'Emergency':
-        return (
-          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-700">
-            {priority}
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+          <span className="text-2xl font-black text-ink">
+            {value}
           </span>
-        )
-      case 'Medium':
-        return (
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-            {priority}
-          </span>
-        )
-      default:
-        return (
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
-            {priority}
-          </span>
-        )
-    }
-  }
 
-  // Status badge styling
-  const renderStatusBadge = (status) => {
-    switch (status) {
-      case 'Open':
-        return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 border border-emerald-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse" />
-            <span>Open</span>
+          <span className="text-xs text-muted">
+            {subtitle}
           </span>
-        )
-      case 'In Progress':
-        return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
-            <span>In Progress</span>
-          </span>
-        )
-      case 'Resolved':
-        return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-teal-800 border border-teal-200">
-            <CheckCircle2 size={12} className="text-teal-600" />
-            <span>Resolved</span>
-          </span>
-        )
-      default:
-        return <span>{status}</span>
-    }
+        </div>
+      </div>
+
+      <div
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${iconStyle}`}
+      >
+        {icon}
+      </div>
+    </div>
+  )
+}
+
+// Display priority using different colours.
+function PriorityBadge({ priority }) {
+  const styles = {
+    Low: 'border-slate-200 bg-slate-50 text-slate-700',
+    Medium: 'border-amber-200 bg-amber-50 text-amber-800',
+    High: 'border-red-200 bg-red-50 text-red-700',
+    Emergency: 'border-red-300 bg-red-100 text-red-800',
   }
 
   return (
+    <span
+      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+        styles[priority] ?? 'border-line bg-warm text-muted'
+      }`}
+    >
+      {priority}
+    </span>
+  )
+}
+
+// Display maintenance request status.
+function StatusBadge({ status }) {
+  const styles = {
+    Open: 'border-amber-200 bg-amber-50 text-amber-800',
+    'In Progress': 'border-blue-200 bg-blue-50 text-blue-800',
+    Resolved: 'border-teal-200 bg-teal-50 text-teal-800',
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+        styles[status] ?? 'border-line bg-warm text-muted'
+      }`}
+    >
+      {status === 'Resolved' ? (
+        <CheckCircle2 size={12} />
+      ) : (
+        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      )}
+
+      {status}
+    </span>
+  )
+}
+
+// Retrieve maintenance history and protected photos.
+function RequestHistory({ request, service }) {
+  const [history, setHistory] = useState(
+    service ? null : request.updates ?? []
+  )
+
+  const [historyError, setHistoryError] = useState('')
+  const [photo, setPhoto] = useState(request.photo ?? null)
+  const [photoError, setPhotoError] = useState('')
+
+  useEffect(() => {
+    if (!service) return
+
+    let active = true
+
+    async function loadHistory() {
+      try {
+        const response = await service.getRequestHistory(
+          request.id
+        )
+
+        const data = readApiResponse(response)
+
+        if (!Array.isArray(data)) {
+          throw new Error('Invalid history data.')
+        }
+
+        const sortedHistory = [...data].sort(
+          (a, b) =>
+            new Date(a.createdAt) - new Date(b.createdAt)
+        )
+
+        if (active) {
+          setHistory(sortedHistory)
+        }
+      } catch (error) {
+        if (active) {
+          setHistoryError(
+            getErrorMessage(
+              error,
+              'Unable to load maintenance history.'
+            )
+          )
+        }
+      }
+    }
+
+    async function loadPhoto() {
+      try {
+        const file = await service.getRequestPhoto(
+          request.id
+        )
+
+        if (!(file instanceof Blob) || file.size === 0) {
+          throw new Error('Invalid photo.')
+        }
+
+        if (active) {
+          setPhoto(file)
+        }
+      } catch (error) {
+        if (active) {
+          setPhotoError(
+            getErrorMessage(
+              error,
+              'Unable to load the attached photo.'
+            )
+          )
+        }
+      }
+    }
+
+    loadHistory()
+
+    if (request.imagePath) {
+      loadPhoto()
+    }
+
+    return () => {
+      active = false
+    }
+  }, [service, request.id, request.imagePath])
+
+  return (
+    <>
+      {/* Attached Photo */}
+      {(photo || request.imagePath) && (
+        <div>
+          <h4 className="mb-2 font-bold text-ink">
+            Attached Photo
+          </h4>
+
+          {photo ? (
+            <MaintenancePhoto file={photo} />
+          ) : (
+            <p className="text-xs text-muted">
+              {photoError || 'Loading photo...'}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Maintenance History */}
+      <div>
+        <h4 className="font-bold text-ink">
+          Resolution Timeline
+        </h4>
+
+        {historyError && (
+          <p role="alert" className="mt-2 text-red-600">
+            {historyError}
+          </p>
+        )}
+
+        {!history && !historyError && (
+          <p className="mt-2 text-muted">
+            Loading history...
+          </p>
+        )}
+
+        {history?.length === 0 && (
+          <p className="mt-2 text-muted">
+            No updates available.
+          </p>
+        )}
+
+        <div className="ml-1 mt-4 space-y-4 border-l border-line pl-4">
+          {history?.map((update) => (
+            <div
+              key={update.id}
+              className="relative"
+            >
+              <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
+
+              <p className="font-bold text-ink">
+                {getEnumLabel(
+                  STATUSES,
+                  update.status
+                )}
+              </p>
+
+              <p className="mt-1 whitespace-pre-wrap break-words text-muted">
+                {update.message}
+              </p>
+
+              <span className="mt-1 block text-[10px] text-muted">
+                {formatDate(update.createdAt)}
+                {' • '}
+                {formatTime(update.createdAt)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Main page component.
+// The authenticated API client and eligible accommodation
+// records will be supplied during integration.
+function MaintenanceRequestsPage({
+  apiClient,
+  studentId,
+  stays = [],
+}) {
+  const service = useMemo(() => {
+    if (!apiClient) {
+      return null
+    }
+
+    return createMaintenanceService(apiClient)
+  }, [apiClient])
+
+  // Allow sample data only during local development.
+  const isPreview =
+    import.meta.env.DEV &&
+    !apiClient &&
+    !studentId
+
+  if (!isPreview && (!service || !studentId)) {
+    return (
+      <div className="rounded-2xl border border-line bg-white p-6 shadow-card">
+        <h2 className="text-lg font-bold text-ink">
+          Maintenance Requests
+        </h2>
+
+        <p className="mt-2 text-sm text-muted">
+          A connected student account is required to
+          access maintenance requests.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <StudentMaintenance
+      key={isPreview ? 'preview' : studentId}
+      service={service}
+      stays={isPreview ? PREVIEW_STAYS : stays}
+      isPreview={isPreview}
+    />
+  )
+}
+
+// Student maintenance functionality.
+function StudentMaintenance({
+  service,
+  stays,
+  isPreview,
+}) {
+  const [requests, setRequests] = useState(
+    isPreview ? PREVIEW_REQUESTS : []
+  )
+
+  const [activeFilter, setActiveFilter] =
+    useState('All')
+
+  const [selectedRequestId, setSelectedRequestId] =
+    useState(null)
+
+  const [createModalOpen, setCreateModalOpen] =
+    useState(false)
+
+  const [formData, setFormData] =
+    useState(EMPTY_FORM)
+
+  const [loading, setLoading] =
+    useState(!isPreview)
+
+  const [submitting, setSubmitting] =
+    useState(false)
+
+  const [error, setError] = useState('')
+
+  const [formError, setFormError] =
+    useState('')
+
+  const [toastMessage, setToastMessage] =
+    useState('')
+
+  const [refreshCount, setRefreshCount] =
+    useState(0)
+
+  // Load requests from the backend.
+  useEffect(() => {
+    if (!service) return
+
+    let active = true
+
+    async function loadRequests() {
+      try {
+        const response =
+          await service.getStudentRequests()
+
+        const data = readApiResponse(response)
+
+        if (!Array.isArray(data)) {
+          throw new Error('Invalid request data.')
+        }
+
+        if (active) {
+          setRequests(data)
+          setError('')
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            getErrorMessage(
+              err,
+              'Unable to load maintenance requests.'
+            )
+          )
+        }
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadRequests()
+
+    return () => {
+      active = false
+    }
+  }, [service, refreshCount])
+
+  // Automatically hide the success message.
+  useEffect(() => {
+    if (!toastMessage) return
+
+    const timer = setTimeout(() => {
+      setToastMessage('')
+    }, 3500)
+
+    return () => clearTimeout(timer)
+  }, [toastMessage])
+
+  // Convert backend data into display values.
+  const displayRequests = useMemo(() => {
+    return requests.map((request) => {
+      const stay = stays.find(
+        (item) =>
+          item.propertyId === request.propertyId &&
+          (item.roomId ?? null) ===
+            (request.roomId ?? null)
+      )
+
+      return {
+        ...request,
+
+        propertyName:
+          stay?.propertyName ||
+          request.propertyName ||
+          request.propertyId,
+
+        unit:
+          stay?.unit ||
+          request.unit ||
+          request.roomId ||
+          'Property-wide',
+
+        category: getEnumLabel(
+          CATEGORIES,
+          request.category
+        ),
+
+        priority: getEnumLabel(
+          PRIORITIES,
+          request.priority
+        ),
+
+        status: getEnumLabel(
+          STATUSES,
+          request.status
+        ),
+
+        date: formatDate(request.createdAt),
+
+        time: formatTime(request.createdAt),
+      }
+    })
+  }, [requests, stays])
+
+  // Find the currently selected request.
+  const selectedRequest = displayRequests.find(
+    (request) =>
+      request.id === selectedRequestId
+  )
+
+  // Filter requests by status.
+  const filteredRequests = useMemo(() => {
+    if (activeFilter === 'All') {
+      return displayRequests
+    }
+
+    return displayRequests.filter(
+      (request) =>
+        request.status === activeFilter
+    )
+  }, [displayRequests, activeFilter])
+
+  // Calculate summary statistics.
+  const stats = useMemo(() => {
+    const active = displayRequests.filter(
+      (request) =>
+        request.status === 'Open' ||
+        request.status === 'In Progress'
+    ).length
+
+    const resolvedRequests = displayRequests.filter(
+      (request) => request.status === 'Resolved'
+    )
+
+    const resolutionHours = resolvedRequests
+      .filter(
+        (request) =>
+          request.createdAt && request.resolvedAt
+      )
+      .map((request) => {
+        const created = new Date(request.createdAt)
+        const resolved = new Date(request.resolvedAt)
+
+        return (
+          (resolved.getTime() - created.getTime()) /
+          3600000
+        )
+      })
+      .filter(
+        (hours) =>
+          Number.isFinite(hours) && hours >= 0
+      )
+
+    const average =
+      resolutionHours.length > 0
+        ? (
+            resolutionHours.reduce(
+              (total, hours) => total + hours,
+              0
+            ) / resolutionHours.length
+          ).toFixed(1) + ' hrs'
+        : '—'
+
+    return {
+      active,
+      resolved: resolvedRequests.length,
+      average,
+    }
+  }, [displayRequests])
+
+  // Refresh requests from the backend.
+  function handleRefresh() {
+    setLoading(true)
+    setError('')
+    setSelectedRequestId(null)
+    setRefreshCount((previous) => previous + 1)
+  }
+
+  // Close the form and clear its values.
+  function closeCreateModal() {
+    setCreateModalOpen(false)
+    setFormData(EMPTY_FORM)
+    setFormError('')
+  }
+
+  // Validate the selected photo.
+  function handlePhotoUpload(event) {
+    const file = event.target.files?.[0]
+
+    event.target.value = ''
+
+    if (!file) return
+
+    if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+      setFormError(
+        'Only JPEG and PNG images are allowed.'
+      )
+
+      setFormData((previous) => ({
+        ...previous,
+        photo: null,
+      }))
+
+      return
+    }
+
+    if (file.size === 0 || file.size > MAX_PHOTO_SIZE) {
+      setFormError(
+        'Please select a non-empty image up to 5 MB.'
+      )
+
+      setFormData((previous) => ({
+        ...previous,
+        photo: null,
+      }))
+
+      return
+    }
+
+    setFormError('')
+
+    setFormData((previous) => ({
+      ...previous,
+      photo: file,
+    }))
+  }
+
+  // Submit a new maintenance request.
+  async function handleSubmit(event) {
+    event.preventDefault()
+
+    if (submitting) return
+
+    setFormError('')
+
+    const selectedStay = stays.find(
+      (stay) =>
+        getStayKey(stay) === formData.stay
+    )
+
+    if (!selectedStay) {
+      setFormError(
+        'Please select your accommodation.'
+      )
+      return
+    }
+
+    const title = formData.title.trim()
+    const description = formData.description.trim()
+
+    if (!title || !description) {
+      setFormError(
+        'Title and description are required.'
+      )
+      return
+    }
+
+    if (title.length > MAX_TITLE_LENGTH) {
+      setFormError(
+        'Title cannot exceed 150 characters.'
+      )
+      return
+    }
+
+    if (description.length > MAX_DESCRIPTION_LENGTH) {
+      setFormError(
+        'Description cannot exceed 2000 characters.'
+      )
+      return
+    }
+
+    const requestData = {
+      propertyId: selectedStay.propertyId,
+      roomId: selectedStay.roomId ?? null,
+      title,
+      description,
+      category: Number(formData.category),
+      priority: Number(formData.priority),
+      photo: formData.photo,
+    }
+
+    setSubmitting(true)
+
+    try {
+      let newRequest
+
+      if (isPreview) {
+        // Create a temporary record for UI testing.
+        const now = new Date().toISOString()
+
+        newRequest = {
+          ...requestData,
+          id: `preview-${Date.now()}`,
+          status: 0,
+          createdAt: now,
+          resolvedAt: null,
+          imagePath: null,
+          updates: [
+            {
+              id: `update-${Date.now()}`,
+              status: 0,
+              message:
+                'Request created in development preview.',
+              createdAt: now,
+            },
+          ],
+        }
+      } else {
+        // Submit the request to the real API.
+        const response =
+          await service.createRequest(requestData)
+
+        newRequest = readApiResponse(response)
+
+        if (!newRequest.id) {
+          throw new Error('Invalid request response.')
+        }
+      }
+
+      setRequests((previous) => [
+        newRequest,
+        ...previous.filter(
+          (request) => request.id !== newRequest.id
+        ),
+      ])
+
+      setActiveFilter('All')
+
+      closeCreateModal()
+
+      setToastMessage(
+        isPreview
+          ? 'Preview created. No request was sent.'
+          : 'Maintenance request submitted successfully.'
+      )
+    } catch (err) {
+      setFormError(
+        getErrorMessage(
+          err,
+          'Submission could not be confirmed. Check your requests before trying again.'
+        )
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  // Status filter tabs.
+  const tabs = [
+    {
+      id: 'All',
+      label: 'All Requests',
+      count: displayRequests.length,
+    },
+    ...STATUSES.map((status) => ({
+      id: status,
+      label: status,
+      count: displayRequests.filter(
+        (request) => request.status === status
+      ).length,
+    })),
+  ]
+
+  const inputStyle =
+    'mt-1 w-full rounded-control border border-line bg-white p-2.5 text-ink focus:border-primary focus:outline-none'
+
+  return (
     <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 md:py-6">
-      {/* Toast Feedback */}
+      {/* Success Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-lg bg-ink px-4 py-3 text-xs font-semibold text-white shadow-xl animate-fade-in">
-          <CheckCircle2 size={16} className="text-primary" />
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-lg bg-ink px-4 py-3 text-xs font-semibold text-white shadow-xl"
+        >
+          <CheckCircle2
+            size={16}
+            className="text-emerald-400"
+          />
+
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-2 text-xs text-muted" aria-label="Breadcrumb">
-        <Link to="/student/dashboard" className="transition-colors hover:text-primary">
+      <nav
+        className="flex items-center gap-2 text-xs text-muted"
+        aria-label="Breadcrumb"
+      >
+        <Link
+          to="/student/dashboard"
+          className="transition-colors hover:text-primary"
+        >
           Home
         </Link>
-        <ChevronRight size={13} className="text-muted/60" />
-        <span className="font-medium text-ink">Maintenance Requests</span>
+
+        <ChevronRight size={13} />
+
+        <span className="font-medium text-ink">
+          Maintenance Requests
+        </span>
       </nav>
 
-      {/* Header Bar matching Figma */}
+      {/* Page Header */}
       <div className="mt-4 flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink md:text-3xl">
             Maintenance Requests
           </h1>
+
           <p className="mt-1 text-xs text-muted">
-            Log maintenance issues for your room and track resolution status with your landlord.
+            Log maintenance issues for your room and
+            track resolution status with your landlord.
           </p>
         </div>
 
         <button
           type="button"
+          disabled={
+            loading ||
+            Boolean(error) ||
+            stays.length === 0
+          }
           onClick={() => setCreateModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-control bg-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-primary-dark transition-colors shrink-0"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-control bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={15} />
-          <span>New Request</span>
+          New Request
         </button>
       </div>
 
-      {/* 3 Summary Stat Cards matching Figma Screenshot 5 */}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {/* Card 1: Active Tickets */}
-        <div className="rounded-2xl border border-line bg-white p-5 shadow-card flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-              ACTIVE TICKETS
-            </span>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-ink">{stats.active}</span>
-              <span className="text-xs text-muted">in review</span>
-            </div>
-          </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <ClipboardList size={22} />
-          </div>
+      {/* Development Preview Notice */}
+      {isPreview && (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          Development preview — Sample data only.
+          Requests are not sent to the server.
+          Refreshing the page clears your changes.
         </div>
+      )}
 
-        {/* Card 2: Avg Turnaround */}
-        <div className="rounded-2xl border border-line bg-white p-5 shadow-card flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-              AVG. TURNAROUND
-            </span>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-ink">36 hrs</span>
-              <span className="text-xs font-medium text-emerald-600">Fast response</span>
-            </div>
-          </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-            <Clock size={22} />
-          </div>
+      {/* Accommodation Availability */}
+      {!isPreview && stays.length === 0 && (
+        <p className="mt-4 rounded-xl bg-warm p-3 text-sm text-muted">
+          No eligible accommodation is currently
+          available for a new maintenance request.
+        </p>
+      )}
+
+      {/* Refresh Requests */}
+      {!isPreview && !loading && (
+        <button
+          type="button"
+          onClick={handleRefresh}
+          className="mt-4 text-xs font-bold text-primary hover:underline"
+        >
+          {error ? 'Try Again' : 'Refresh Requests'}
+        </button>
+      )}
+
+      {/* Loading State */}
+      {loading && (
+        <div className="mt-6 rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
+          Loading maintenance requests...
         </div>
+      )}
 
-        {/* Card 3: Resolved Tickets */}
-        <div className="rounded-2xl border border-line bg-white p-5 shadow-card flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-              RESOLVED TICKETS
-            </span>
-            <div className="mt-1.5 flex items-baseline gap-2">
-              <span className="text-2xl font-black text-ink">{stats.resolved}</span>
-              <span className="text-xs text-muted">this semester</span>
-            </div>
+      {/* Error State */}
+      {error && (
+        <div
+          role="alert"
+          className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && (
+        <>
+          {/* Summary Cards */}
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <SummaryCard
+              title="Active Tickets"
+              value={stats.active}
+              subtitle="unresolved"
+              icon={<ClipboardList size={22} />}
+              iconStyle="bg-amber-50 text-amber-600"
+            />
+
+            <SummaryCard
+              title="Avg. Turnaround"
+              value={stats.average}
+              subtitle="to resolution"
+              icon={<Clock size={22} />}
+              iconStyle="bg-emerald-50 text-emerald-600"
+            />
+
+            <SummaryCard
+              title="Resolved Tickets"
+              value={stats.resolved}
+              subtitle="in total"
+              icon={<CheckCircle2 size={22} />}
+              iconStyle="bg-teal-50 text-teal-600"
+            />
           </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
-            <CheckCircle2 size={22} />
+
+          {/* Filter Tabs */}
+          <div className="mt-6 flex flex-wrap items-center gap-4 border-b border-line pb-2 text-xs font-semibold">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveFilter(tab.id)}
+                aria-pressed={activeFilter === tab.id}
+                className={`flex items-center gap-1.5 pb-2 transition-colors ${
+                  activeFilter === tab.id
+                    ? 'border-b-2 border-primary font-bold text-primary'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                <span>{tab.label}</span>
+
+                <span className="rounded-full bg-warm px-1.5 py-0.5 text-[10px] font-bold text-ink">
+                  {tab.count}
+                </span>
+              </button>
+            ))}
           </div>
-        </div>
-      </div>
 
-      {/* Filter Tabs & Supervised Badge matching Figma */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
-        <div className="flex items-center gap-4 text-xs font-semibold">
-          {[
-            { id: 'All', label: 'All Requests', count: requests.length },
-            {
-              id: 'Open',
-              label: 'Open',
-              count: requests.filter((r) => r.status === 'Open').length,
-            },
-            {
-              id: 'In Progress',
-              label: 'In Progress',
-              count: requests.filter((r) => r.status === 'In Progress').length,
-            },
-            {
-              id: 'Resolved',
-              label: 'Resolved',
-              count: requests.filter((r) => r.status === 'Resolved').length,
-            },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveFilter(tab.id)}
-              className={`flex items-center gap-1.5 pb-2 transition-colors ${
-                activeFilter === tab.id
-                  ? 'border-b-2 border-primary text-primary font-bold'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span className="rounded-full bg-warm px-1.5 py-0.2 text-[10px] font-bold text-ink">
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
+          {/* Requests Table */}
+          <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-line bg-warm/40 text-[11px] font-bold uppercase tracking-wider text-muted">
+                    <th className="p-4">Date</th>
+                    <th className="p-4">Issue</th>
+                    <th className="p-4">
+                      Property &amp; Unit
+                    </th>
+                    <th className="p-4">Priority</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4 text-right">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
 
-        <div className="flex items-center gap-1 text-xs text-muted">
-          <Shield size={14} className="text-teal-600" />
-          <span>Supervised by Green View Mgmt & BoardMate Operations</span>
-        </div>
-      </div>
-
-      {/* Requests Table matching Figma Screenshot 5 */}
-      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-line bg-warm/40 text-[11px] font-bold uppercase tracking-wider text-muted">
-                <th className="p-4">DATE</th>
-                <th className="p-4">ISSUE</th>
-                <th className="p-4">PROPERTY & UNIT</th>
-                <th className="p-4">PRIORITY</th>
-                <th className="p-4">STATUS</th>
-                <th className="p-4 text-right">ACTIONS</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-line/70">
-              {filteredRequests.map((req) => (
-                <tr key={req.id} className="hover:bg-warm/20 transition-colors">
-                  {/* Date */}
-                  <td className="p-4 align-top whitespace-nowrap">
-                    <p className="font-semibold text-ink">{req.date}</p>
-                    <span className="text-[11px] text-muted">{req.time}</span>
-                  </td>
-
-                  {/* Issue */}
-                  <td className="p-4 align-top max-w-xs">
-                    <p className="font-bold text-ink">{req.title}</p>
-                    <p className="mt-0.5 text-[11px] text-muted line-clamp-1">
-                      {req.description}
-                    </p>
-                  </td>
-
-                  {/* Property & Unit */}
-                  <td className="p-4 align-top whitespace-nowrap">
-                    <div className="flex items-center gap-1.5 text-ink font-semibold">
-                      <Building2 size={14} className="text-primary" />
-                      <span>{req.propertyName}</span>
-                    </div>
-                    <span className="text-[11px] text-muted">{req.unit}</span>
-                  </td>
-
-                  {/* Priority */}
-                  <td className="p-4 align-top whitespace-nowrap">
-                    {renderPriorityBadge(req.priority)}
-                  </td>
-
-                  {/* Status */}
-                  <td className="p-4 align-top whitespace-nowrap">
-                    {renderStatusBadge(req.status)}
-                  </td>
-
-                  {/* Action */}
-                  <td className="p-4 align-top text-right whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRequest(req)}
-                      className="font-bold text-primary hover:text-primary-dark hover:underline text-xs"
+                <tbody className="divide-y divide-line/70">
+                  {filteredRequests.map((request) => (
+                    <tr
+                      key={request.id}
+                      className="transition-colors hover:bg-warm/20"
                     >
-                      View Details
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                      {/* Date */}
+                      <td className="whitespace-nowrap p-4 align-top">
+                        <p className="font-semibold text-ink">
+                          {request.date}
+                        </p>
 
-              {filteredRequests.length === 0 && (
-                <tr>
-                  <td colSpan="6" className="p-8 text-center text-muted">
-                    No maintenance requests match this filter.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                        <span className="text-[11px] text-muted">
+                          {request.time}
+                        </span>
+                      </td>
 
-        {/* Table Footer matching Figma */}
-        <div className="border-t border-line bg-warm/30 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-          <span>Showing {filteredRequests.length} of {requests.length} requests</span>
-          <div className="flex items-center gap-1.5">
-            <span>Need urgent support? Call emergency line:</span>
-            <span className="font-bold text-ink flex items-center gap-1">
-              <Phone size={13} className="text-primary" />
-              <span>+94 11 234 5678</span>
-            </span>
+                      {/* Issue */}
+                      <td className="max-w-xs p-4 align-top">
+                        <p className="break-words font-bold text-ink">
+                          {request.title}
+                        </p>
+
+                        <p className="mt-0.5 line-clamp-1 break-words text-[11px] text-muted">
+                          {request.description}
+                        </p>
+                      </td>
+
+                      {/* Property and Room */}
+                      <td className="max-w-48 p-4 align-top">
+                        <div className="flex items-center gap-1.5 font-semibold text-ink">
+                          <Building2
+                            size={14}
+                            className="shrink-0 text-primary"
+                          />
+
+                          <span className="break-all">
+                            {request.propertyName}
+                          </span>
+                        </div>
+
+                        <span className="mt-1 block break-all text-[11px] text-muted">
+                          {request.unit}
+                        </span>
+                      </td>
+
+                      {/* Priority */}
+                      <td className="p-4 align-top">
+                        <PriorityBadge
+                          priority={request.priority}
+                        />
+                      </td>
+
+                      {/* Status */}
+                      <td className="p-4 align-top">
+                        <StatusBadge
+                          status={request.status}
+                        />
+                      </td>
+
+                      {/* View Details */}
+                      <td className="p-4 text-right align-top">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedRequestId(
+                              request.id
+                            )
+                          }
+                          className="whitespace-nowrap rounded-control border border-line px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:border-primary hover:bg-warm"
+                        >
+                          View Details
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {/* Empty State */}
+                  {filteredRequests.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="p-10 text-center text-sm text-muted"
+                      >
+                        {displayRequests.length === 0
+                          ? 'You have no maintenance requests yet.'
+                          : 'No requests match this filter.'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Table Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-warm/30 p-3.5 text-xs text-muted">
+              <span>
+                Showing {filteredRequests.length} of{' '}
+                {displayRequests.length} requests
+              </span>
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
 
-      {/* Submit Maintenance Request Modal */}
+      {/* Create Maintenance Request Modal */}
       {createModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-request-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        >
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
-                <h3 className="text-base font-bold text-ink">Submit Maintenance Request</h3>
-                <p className="text-xs text-muted">Report room defects directly to your landlord & caretaker</p>
+                <h3
+                  id="create-request-title"
+                  className="text-base font-bold text-ink"
+                >
+                  Submit Maintenance Request
+                </h3>
+
+                <p className="mt-1 text-xs text-muted">
+                  Describe the issue and attach an
+                  optional photo.
+                </p>
               </div>
+
               <button
                 type="button"
-                onClick={() => setCreateModalOpen(false)}
+                aria-label="Close form"
+                disabled={submitting}
+                onClick={closeCreateModal}
                 className="text-muted hover:text-ink"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4 text-xs">
-              {/* Select Property & Unit */}
-              <div className="grid grid-cols-2 gap-3">
+            <form
+              onSubmit={handleSubmit}
+              className="mt-4 text-xs"
+            >
+              <fieldset
+                disabled={submitting}
+                className="min-w-0 space-y-4"
+              >
+                {/* Property and Room */}
                 <div>
-                  <label className="font-semibold text-ink">Property</label>
-                  <select
-                    value={formData.propertyName}
-                    onChange={(e) => setFormData({ ...formData, propertyName: e.target.value })}
-                    className="mt-1 w-full rounded-control border border-line p-2 text-ink focus:border-primary focus:outline-none"
+                  <label
+                    htmlFor="maintenance-stay"
+                    className="font-semibold text-ink"
                   >
-                    <option>Green View Residence</option>
-                    <option>Sunrise Student Lodge</option>
-                    <option>Lakeside Scholar Haven</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="font-semibold text-ink">Room / Unit</label>
-                  <input
-                    type="text"
-                    value={formData.unit}
-                    onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-                    className="mt-1 w-full rounded-control border border-line p-2 text-ink focus:border-primary focus:outline-none"
-                    placeholder="e.g. Studio #2B"
-                  />
-                </div>
-              </div>
-
-              {/* Issue Category & Priority */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-semibold text-ink">Category</label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="mt-1 w-full rounded-control border border-line p-2 text-ink focus:border-primary focus:outline-none"
-                  >
-                    <option>Plumbing</option>
-                    <option>Electrical</option>
-                    <option>Air Conditioning</option>
-                    <option>Furniture</option>
-                    <option>Internet / Wi-Fi</option>
-                    <option>Cleaning</option>
-                    <option>Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="font-semibold text-ink">Priority</label>
-                  <select
-                    value={formData.priority}
-                    onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                    className="mt-1 w-full rounded-control border border-line p-2 text-ink focus:border-primary focus:outline-none"
-                  >
-                    <option>Low</option>
-                    <option>Medium</option>
-                    <option>High</option>
-                    <option>Emergency</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Issue Title */}
-              <div>
-                <label className="font-semibold text-ink">Issue Title</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="e.g. Leaking faucet in attached washroom"
-                  className="mt-1 w-full rounded-control border border-line p-2 text-ink focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="font-semibold text-ink">Detailed Description</label>
-                <textarea
-                  rows="3"
-                  required
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Describe the issue, when it started, and any impact..."
-                  className="mt-1 w-full rounded-control border border-line p-2 text-ink focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              {/* Photo Upload with live preview */}
-              <div>
-                <label className="font-semibold text-ink">Attach Photo of Issue (Optional)</label>
-                <div className="mt-1 flex items-center gap-3">
-                  <label className="cursor-pointer inline-flex items-center gap-2 rounded-control border border-line bg-warm/50 px-3 py-2 text-xs font-semibold text-ink hover:bg-warm">
-                    <Upload size={14} className="text-primary" />
-                    <span>Choose Image</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
+                    Property &amp; Room
                   </label>
-                  {formData.imagePreview && (
-                    <div className="relative">
-                      <img
-                        src={formData.imagePreview}
-                        alt="Preview"
-                        className="h-12 w-12 rounded-lg object-cover border border-line"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setFormData({ ...formData, imagePreview: null })}
-                        className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-white text-[10px]"
+
+                  <select
+                    id="maintenance-stay"
+                    required
+                    value={formData.stay}
+                    onChange={(event) =>
+                      setFormData({
+                        ...formData,
+                        stay: event.target.value,
+                      })
+                    }
+                    className={inputStyle}
+                  >
+                    <option value="">
+                      Select your accommodation
+                    </option>
+
+                    {stays.map((stay) => (
+                      <option
+                        key={getStayKey(stay)}
+                        value={getStayKey(stay)}
                       >
-                        ✕
-                      </button>
-                    </div>
+                        {stay.propertyName}
+                        {' — '}
+                        {stay.unit ||
+                          stay.roomId ||
+                          'Property-wide'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Category and Priority */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="maintenance-category"
+                      className="font-semibold text-ink"
+                    >
+                      Category
+                    </label>
+
+                    <select
+                      id="maintenance-category"
+                      value={formData.category}
+                      onChange={(event) =>
+                        setFormData({
+                          ...formData,
+                          category: event.target.value,
+                        })
+                      }
+                      className={inputStyle}
+                    >
+                      {CATEGORIES.map(
+                        (category, index) => (
+                          <option
+                            key={category}
+                            value={index}
+                          >
+                            {category}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="maintenance-priority"
+                      className="font-semibold text-ink"
+                    >
+                      Priority
+                    </label>
+
+                    <select
+                      id="maintenance-priority"
+                      value={formData.priority}
+                      onChange={(event) =>
+                        setFormData({
+                          ...formData,
+                          priority: event.target.value,
+                        })
+                      }
+                      className={inputStyle}
+                    >
+                      {PRIORITIES.map(
+                        (priority, index) => (
+                          <option
+                            key={priority}
+                            value={index}
+                          >
+                            {priority}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Issue Title */}
+                <div>
+                  <label
+                    htmlFor="maintenance-title"
+                    className="font-semibold text-ink"
+                  >
+                    Issue Title
+                  </label>
+
+                  <input
+                    id="maintenance-title"
+                    type="text"
+                    required
+                    maxLength={MAX_TITLE_LENGTH}
+                    value={formData.title}
+                    onChange={(event) =>
+                      setFormData({
+                        ...formData,
+                        title: event.target.value,
+                      })
+                    }
+                    placeholder="e.g. Leaking tap in bathroom"
+                    className={inputStyle}
+                  />
+
+                  <p className="mt-1 text-right text-[10px] text-muted">
+                    {formData.title.length} /{' '}
+                    {MAX_TITLE_LENGTH}
+                  </p>
+                </div>
+
+                {/* Issue Description */}
+                <div>
+                  <label
+                    htmlFor="maintenance-description"
+                    className="font-semibold text-ink"
+                  >
+                    Detailed Description
+                  </label>
+
+                  <textarea
+                    id="maintenance-description"
+                    rows={4}
+                    required
+                    maxLength={MAX_DESCRIPTION_LENGTH}
+                    value={formData.description}
+                    onChange={(event) =>
+                      setFormData({
+                        ...formData,
+                        description: event.target.value,
+                      })
+                    }
+                    placeholder="Describe the issue, when it started and how it affects you..."
+                    className={inputStyle}
+                  />
+
+                  <p className="mt-1 text-right text-[10px] text-muted">
+                    {formData.description.length} /{' '}
+                    {MAX_DESCRIPTION_LENGTH}
+                  </p>
+                </div>
+
+                {/* Photo Upload */}
+                <div>
+                  <p className="font-semibold text-ink">
+                    Attach Photo of Issue (Optional)
+                  </p>
+
+                  <p className="mt-1 text-[11px] text-muted">
+                    JPEG or PNG only. Maximum file size
+                    is 5 MB.
+                  </p>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-control border border-dashed border-line bg-warm/30 px-4 py-3 font-semibold text-primary hover:border-primary">
+                      <Upload size={15} />
+
+                      <span>Choose Image</span>
+
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png"
+                        onChange={handlePhotoUpload}
+                        className="sr-only"
+                      />
+                    </label>
+
+                    {formData.photo && (
+                      <div className="relative max-w-40">
+                        <MaintenancePhoto
+                          file={formData.photo}
+                        />
+
+                        <button
+                          type="button"
+                          aria-label="Remove photo"
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              photo: null,
+                            })
+                          }
+                          className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-md"
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {formData.photo && (
+                    <p className="mt-2 break-all text-[11px] text-muted">
+                      {formData.photo.name}
+                    </p>
                   )}
                 </div>
-              </div>
 
-              {/* Modal Actions */}
-              <div className="mt-5 flex items-center justify-end gap-3 border-t border-line pt-3">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="rounded-control border border-line px-4 py-2 text-xs font-semibold text-muted hover:text-ink"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-control bg-primary px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-primary-dark"
-                >
-                  Submit Request
-                </button>
-              </div>
+                {/* Form Validation Error */}
+                {formError && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                  >
+                    {formError}
+                  </div>
+                )}
+
+                {/* Modal Actions */}
+                <div className="flex justify-end gap-3 border-t border-line pt-4">
+                  <button
+                    type="button"
+                    onClick={closeCreateModal}
+                    className="rounded-control border border-line px-4 py-2 font-semibold text-muted hover:bg-warm"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="rounded-control bg-primary px-4 py-2 font-bold text-white shadow-xs hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {submitting
+                      ? 'Submitting...'
+                      : isPreview
+                        ? 'Create Preview'
+                        : 'Submit Request'}
+                  </button>
+                </div>
+              </fieldset>
             </form>
           </div>
         </div>
       )}
 
-      {/* View Request Details Modal */}
+      {/* View Maintenance Request Details */}
       {selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-ink">{selectedRequest.title}</h3>
-                  {renderPriorityBadge(selectedRequest.priority)}
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="request-details-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        >
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3
+                    id="request-details-title"
+                    className="break-words text-base font-bold text-ink"
+                  >
+                    {selectedRequest.title}
+                  </h3>
+
+                  <PriorityBadge
+                    priority={selectedRequest.priority}
+                  />
                 </div>
-                <p className="text-xs text-muted">
-                  {selectedRequest.propertyName} • {selectedRequest.unit} • Logged on {selectedRequest.date}
+
+                <p className="mt-1 break-words text-xs text-muted">
+                  {selectedRequest.propertyName}
+                  {' • '}
+                  {selectedRequest.unit}
+                </p>
+
+                <p className="mt-1 text-xs text-muted">
+                  Logged on {selectedRequest.date}
+                  {' at '}
+                  {selectedRequest.time}
                 </p>
               </div>
+
               <button
                 type="button"
-                onClick={() => setSelectedRequest(null)}
-                className="text-muted hover:text-ink"
+                aria-label="Close request details"
+                onClick={() =>
+                  setSelectedRequestId(null)
+                }
+                className="shrink-0 text-muted hover:text-ink"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="mt-4 space-y-4 text-xs">
-              <div className="flex items-center justify-between rounded-xl bg-warm/40 p-3 border border-line">
+            <div className="mt-4 space-y-5 text-xs">
+              {/* Current Status */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-warm/40 p-3">
                 <div>
-                  <span className="text-[11px] text-muted">Current Status:</span>
-                  <div className="mt-1">{renderStatusBadge(selectedRequest.status)}</div>
+                  <span className="text-[11px] text-muted">
+                    Current Status
+                  </span>
+
+                  <div className="mt-1">
+                    <StatusBadge
+                      status={selectedRequest.status}
+                    />
+                  </div>
                 </div>
 
-                {/* Status Toggle For Demonstration */}
-                <div className="flex items-center gap-1.5">
-                  {selectedRequest.status !== 'In Progress' && selectedRequest.status !== 'Resolved' && (
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateStatus(selectedRequest.id, 'In Progress')}
-                      className="rounded-control bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-600"
-                    >
-                      Set In Progress
-                    </button>
-                  )}
-                  {selectedRequest.status !== 'Resolved' && (
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateStatus(selectedRequest.id, 'Resolved')}
-                      className="rounded-control bg-teal-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-700"
-                    >
-                      Mark Resolved
-                    </button>
-                  )}
+                <div>
+                  <span className="text-[11px] text-muted">
+                    Category
+                  </span>
+
+                  <p className="mt-1 font-bold text-ink">
+                    {selectedRequest.category}
+                  </p>
                 </div>
               </div>
 
+              {/* Description */}
               <div>
-                <h4 className="font-bold text-ink">Description</h4>
-                <p className="mt-1 text-muted leading-relaxed bg-warm/20 p-3 rounded-lg border border-line/60">
+                <h4 className="font-bold text-ink">
+                  Description
+                </h4>
+
+                <p className="mt-1 whitespace-pre-wrap break-words rounded-lg border border-line/60 bg-warm/20 p-3 leading-relaxed text-muted">
                   {selectedRequest.description}
                 </p>
               </div>
 
-              {selectedRequest.imageUrl && (
-                <div>
-                  <h4 className="font-bold text-ink">Attached Photo</h4>
-                  <img
-                    src={selectedRequest.imageUrl}
-                    alt="Issue detail"
-                    className="mt-1.5 h-44 w-full rounded-xl object-cover border border-line"
-                  />
+              {/* Resolution Date */}
+              {selectedRequest.resolvedAt && (
+                <div className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-teal-800">
+                  <p className="font-bold">
+                    Issue Resolved
+                  </p>
+
+                  <p className="mt-1">
+                    {formatDate(
+                      selectedRequest.resolvedAt
+                    )}
+                    {' at '}
+                    {formatTime(
+                      selectedRequest.resolvedAt
+                    )}
+                  </p>
                 </div>
               )}
 
-              {/* Resolution Timeline */}
-              <div>
-                <h4 className="font-bold text-ink">Resolution Timeline</h4>
-                <div className="mt-2 space-y-2 border-l-2 border-primary/40 pl-3">
-                  {selectedRequest.updates?.map((u, idx) => (
-                    <div key={idx} className="relative">
-                      <span className="absolute -left-[19px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
-                      <p className="font-semibold text-ink">{u.text}</p>
-                      <span className="text-[10px] text-muted">{u.time}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              {/* Photo and History */}
+              <RequestHistory
+                key={selectedRequest.id}
+                request={selectedRequest}
+                service={service}
+              />
             </div>
 
-            <div className="mt-6 border-t border-line pt-3 flex justify-end">
+            {/* Close Details */}
+            <div className="mt-6 flex justify-end border-t border-line pt-3">
               <button
                 type="button"
-                onClick={() => setSelectedRequest(null)}
+                onClick={() =>
+                  setSelectedRequestId(null)
+                }
                 className="rounded-control bg-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-primary-dark"
               >
                 Close Details
